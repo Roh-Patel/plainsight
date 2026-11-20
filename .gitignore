@@ -10,6 +10,7 @@ data/processed/*
 data/synthetic/raw/
 data/synthetic_val/raw/
 data/eval/raw/
+data/eval/review/
 data/synthetic/queries.jsonl
 data/synthetic/gen_log.jsonl
 data/synthetic/train_triples.jsonl

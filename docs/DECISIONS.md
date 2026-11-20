@@ -129,6 +129,8 @@ Run from the repo root in cmd. Most scripts refuse to overwrite their outputs, a
 - T16: `python -m train.draw_val_sample`, `python -m train.gen_batch_val submit --shard 0` (then `status`, `collect`, `gate`), `python -m train.assemble_val --write`, `python -m train.dev_eval --tag base`, `python -m train.build_train_triples --write`, `python -m train.train_embedder --mini-batch 32 --tag emb-v1 --wandb`, `python -m train.dev_eval --model models\embedder\emb-v1\checkpoint-810 --tag emb-v1-810`
 - T17: `python -m ingest.dense --model models/embedder/emb-v1/checkpoint-810 --out-name dense_ft`, `python -m ingest.qdrant_index --collection passages_dense_ft --emb-name dense_ft` (each with `--check`), `python -m eval.make_runs_ft`, `python -m eval.validate_runs`, `python -m eval.check_ft_runs`, `python -m retrieval.check_ft_val`
 - T18: `python -m train.survey_hn_scored` (read-only), judge validation (failed, D062: `train.build_judge_val`, `train.judge_val_run submit`, `train.judge_val_score collect|score`), `python -m train.rr_groups`, `python -m train.build_rr_dev` then `--write`, `python -m train.rr_dev_eval --tag base`, `python -m train.train_reranker --smoke 100`, `python -m train.train_reranker --tag rr-v1 --wandb`, `python -m train.rr_dev_eval --model models\reranker\rr-v1\epoch-N --tag rr-v1-eN`, `python -m eval.make_runs_rerank_ft --check`, `python -m eval.make_runs_rerank_ft`, `python -m eval.validate_runs`
+- T19: `python -m eval.build_pool --write` (then `--check`), `python -m eval.grade_prompt` (prints hashes), `python -m eval.grade_batch dry-run|submit|status|collect --stage pilot|pilot2|main`
+- T20: `python -m eval.review_sheet build`, then `python -m eval.review_sheet check` while grading
 
 ## Notes
 

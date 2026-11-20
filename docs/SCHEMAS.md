@@ -34,7 +34,7 @@ data/
                   queries.jsonl  dev/{tag}.json
                   rr_dev_candidates.jsonl|.manifest.json  rr_dev/{tag}.json
   eval/questions.jsonl  questions_draft.txt  topics.txt  topics_draft.txt  qrels.tsv (planned)
-        pool.jsonl|.manifest.json  label_audit.jsonl (planned)  raw/ (planned)
+        pool.jsonl|.manifest.json  label_audit.jsonl (planned)  raw/  review/
 runs/{system}.jsonl
 results/{experiment}.json  results/per_query/{system}.jsonl
 models/embedder/{tag}/checkpoint-{step}/ and final/   (gitignored)
@@ -283,8 +283,11 @@ One row per pool pair (D066). IDs and grades only, tracked. `p1`, `p2`: Sonnet 5
 {"qid": "eval-0001", "passage_id": "...", "p1": 2, "p2": 1, "reviewer": 2, "in_sample": false, "disagree": true, "final": 2, "source": "reviewer"}
 ```
 
-### data/eval/raw/ (planned, T19)
-Gitignored. Verbatim Batch API results for both prompt wordings, saved before parsing. Never delete.
+### data/eval/raw/ (T19)
+Gitignored. Written by `eval/grade_batch.py`. Per stage (`pilot`, `pilot2`, `main`): `{stage}.batch.json` (batch ID, model, prompt hashes, output schema), `{stage}.api.jsonl` (verbatim Batch API results, never delete) and `{stage}.jsonl` (one parsed row per request: `custom_id`, `qid`, `passage_id`, `version`, `result_type`, `stop_reason`, `input_tokens`, `output_tokens`, `grade`, `ok`; `grade` is always `null` for the pilots).
+
+### data/eval/review/ (T20)
+Gitignored (passage text). Written by `eval/review_sheet.py build`, refuses to overwrite. `review.txt`: grading rules, then one block per item (question, paper title, section, passage). `review.tsv`: `item_id  grade  note`, one row per item, filled by the human reviewer (grade 0, 1 or 2). `review_key.json`: `{"seed": 29, "items": {"R001": {"qid": ..., "passage_id": ...}}}`. 635 items: the 250-pair sample plus the 413 P1/P2 disagreements, 28 in both, shuffled with seed 29.
 
 ### runs/{system}.jsonl
 System names: `bm25`, `dense_base`, `dense_ft`, `hybrid_base`, `hybrid_base_rerank_base`, `hybrid_ft_embed`, `hybrid_ft_embed_rerank_ft`.
