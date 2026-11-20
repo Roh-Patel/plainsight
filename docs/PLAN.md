@@ -79,7 +79,7 @@ plainsight/
 
 ## Current status
 
-2026-11-20. T01 to T18 done. T19 under D066 in progress: the 4,770-pair pool and the 250-pair human-review sample (seed 29) are built, the grading prompts P1 and P2 are frozen, and the 20-pair format pilot is submitted. Next: collect the pilot, update the cost estimate from its token counts, then submit the main grading batches once the estimate is approved.
+2026-11-20. T01 to T19 done. The 4,770 pool pairs are graded twice by Sonnet 5.5 (D066); P1 and P2 disagree on 413 pairs. Next is T20: build the blind human review sheet (635 pairs: the 250-pair random sample plus the disagreements, shuffled with seed 29), grade it, then compute kappa and write `label_audit.jsonl` and `qrels.tsv`.
 
 ## Tasks
 
@@ -106,7 +106,7 @@ Done when: the seven-system ablation table exists with confidence intervals and 
 - [x] T16 Embedder fine-tune (emb-v1, checkpoint-810)
 - [x] T17 Fine-tuned index, runs for dense_ft and hybrid_ft_embed
 - [x] T18 Fine-tune the reranker on the D050 negatives (D061; the LLM-judge filter failed validation; rr-v1 epoch-1 selected)
-- [ ] T19 Pool the top 10 of all seven systems per question, Sonnet 5.5 pre-grades 0 to 2
+- [x] T19 Pool the top 10 of all seven systems per question, Sonnet 5.5 pre-grades 0 to 2
 - [ ] T20 Human review of P1/P2 disagreements plus the 250-pair random sample, record kappa (D066)
 - [ ] T21 Full ablation with bootstrap CIs and paired tests
 - [ ] T22 Held-out-vs-train split, vocabulary-gap analysis, charts
