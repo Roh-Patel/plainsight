@@ -287,7 +287,7 @@ One row per pool pair (D066). IDs and grades only, tracked. `p1`, `p2`: Sonnet 5
 Gitignored. Written by `eval/grade_batch.py`. Per stage (`pilot`, `pilot2`, `main`): `{stage}.batch.json` (batch ID, model, prompt hashes, output schema), `{stage}.api.jsonl` (verbatim Batch API results, never delete) and `{stage}.jsonl` (one parsed row per request: `custom_id`, `qid`, `passage_id`, `version`, `result_type`, `stop_reason`, `input_tokens`, `output_tokens`, `grade`, `ok`; `grade` is always `null` for the pilots).
 
 ### data/eval/review/ (T20)
-Gitignored (passage text). Written by `eval/review_sheet.py build`, refuses to overwrite. `review.txt`: grading rules, then one block per item (question, paper title, section, passage). `review.tsv`: `item_id  grade  note`, one row per item, filled by the human reviewer (grade 0, 1 or 2). `review_key.json`: `{"seed": 29, "items": {"R001": {"qid": ..., "passage_id": ...}}}`. 635 items: the 250-pair sample plus the 413 P1/P2 disagreements, 28 in both, shuffled with seed 29.
+`review.txt` is gitignored (passage text); `review.tsv` and `review_key.json` are tracked (IDs and grades only). Written by `eval/review_sheet.py build`, refuses to overwrite. `review.txt`: grading rules, then one block per item (question, paper title, section, passage). `review.tsv`: `item_id  grade  note`, one row per item, filled by the human reviewer (grade 0, 1 or 2). `review_key.json`: `{"seed": 29, "items": {"R001": {"qid": ..., "passage_id": ...}}}`. 635 items: the 250-pair sample plus the 413 P1/P2 disagreements, 28 in both, shuffled with seed 29.
 
 ### runs/{system}.jsonl
 System names: `bm25`, `dense_base`, `dense_ft`, `hybrid_base`, `hybrid_base_rerank_base`, `hybrid_ft_embed`, `hybrid_ft_embed_rerank_ft`.
