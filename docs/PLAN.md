@@ -79,7 +79,7 @@ plainsight/
 
 ## Current status
 
-2026-11-20. T01 to T19 done. The 4,770 pool pairs are graded twice by Sonnet 5.5 (D066); P1 and P2 disagree on 413 pairs. Next is T20: build the blind human review sheet (635 pairs: the 250-pair random sample plus the disagreements, shuffled with seed 29), grade it, then compute kappa and write `label_audit.jsonl` and `qrels.tsv`.
+2026-11-24. T01 to T19 done. T20: the human review of 635 pairs is complete, but the D066 stop rule triggered (headline kappa 0.472 < 0.60; the LLM grader is systematically stricter, mostly 2 -> 1). No label files are written and T21 is blocked until a follow-up DECISIONS entry says how labels will be finalised.
 
 ## Tasks
 
