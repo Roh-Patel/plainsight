@@ -33,8 +33,8 @@ data/
     synthetic_val/  gen_sample.jsonl|.manifest.json  batches.jsonl  raw/  gen_log.jsonl
                   queries.jsonl  dev/{tag}.json
                   rr_dev_candidates.jsonl|.manifest.json  rr_dev/{tag}.json
-  eval/questions.jsonl  questions_draft.txt  topics.txt  topics_draft.txt  qrels.tsv (planned)
-        pool.jsonl|.manifest.json  label_audit.jsonl (planned)  raw/  review/
+  eval/questions.jsonl  questions_draft.txt  topics.txt  topics_draft.txt  qrels.tsv  label_agreement.json
+        pool.jsonl|.manifest.json  label_audit.jsonl  raw/  review/
 runs/{system}.jsonl
 results/{experiment}.json  results/per_query/{system}.jsonl
 models/embedder/{tag}/checkpoint-{step}/ and final/   (gitignored)
@@ -273,15 +273,18 @@ Written by `eval/build_pool.py --write` (T19), refuses to overwrite; `--check` r
 ```
 `in_sample`: in the D066 human-review random sample (250 pairs, `random.Random(29).sample` over row indices). Manifest keys: `systems`, `depth` (10), `n_pairs`, `n_questions`, `seed`, `n_sample`, `sample_rule`, `runs_sha256` (per system), `questions_sha256`, `passages_sha256`, `created`.
 
-### data/eval/qrels.tsv (planned, T19/T20)
+### data/eval/qrels.tsv (T20)
 Tab-separated, TREC style, no header: `qid  0  passage_id  grade`. Grades: 0 does not address the question, 1 partially answers it or gives needed background, 2 answers the question. One row per pool pair (4,770), grade = `final` from label_audit.jsonl (D066). Read by `eval/evaluate.py` (default `--qrels`). Tracked.
 
-### data/eval/label_audit.jsonl (planned, T19/T20)
+### data/eval/label_audit.jsonl (T20)
 One row per pool pair (D066). IDs and grades only, tracked. `p1`, `p2`: Sonnet 5.5 grades under the two prompt wordings (`null` after two failed responses). `reviewer`: blind human reviewer grade or `null`. `in_sample`: in the seed-29 random sample of 250. `disagree`: `p1 != p2` or either is `null`. `final`: `reviewer` if set, else the shared LLM grade. `source`: `reviewer` or `llm`.
 
 ```json
 {"qid": "eval-0001", "passage_id": "...", "p1": 2, "p2": 1, "reviewer": 2, "in_sample": false, "disagree": true, "final": 2, "source": "reviewer"}
 ```
+
+### data/eval/label_agreement.json (T20)
+Written by `eval/finalize_labels.py --write` with the two files above; all three refuse to overwrite. Tracked. Keys: `headline_reviewer_vs_llm_sample_p1_eq_p2`, `reviewer_vs_p1_sample`, `reviewer_vs_p2_sample`, `p1_vs_p2_pool` (each `n`, `agreement`, `kappa`, `kappa_ci95`, `kappa_linear`, `kappa_linear_ci95`, `confusion_rows_first_cols_second`), `disagreements_reviewer_sided_with`, `n_pool`, `n_sample`, `n_sample_p1_eq_p2`, `n_disagree`, `n_reviewed`, `final_grade_counts`, `excluded_no_grade2`, `excluded_no_grade1`, `n_questions_kept`, `created`, `bootstrap`.
 
 ### data/eval/raw/ (T19)
 Gitignored. Written by `eval/grade_batch.py`. Per stage (`pilot`, `pilot2`, `main`): `{stage}.batch.json` (batch ID, model, prompt hashes, output schema), `{stage}.api.jsonl` (verbatim Batch API results, never delete) and `{stage}.jsonl` (one parsed row per request: `custom_id`, `qid`, `passage_id`, `version`, `result_type`, `stop_reason`, `input_tokens`, `output_tokens`, `grade`, `ok`; `grade` is always `null` for the pilots).
@@ -330,3 +333,4 @@ Written by `eval/evaluate.py` (T09). One row per question per system. T21 and T2
 | 2026-11-17 | Added system `dense_ft` to runs (D060) |
 | 2026-11-19 | Added system `hybrid_ft_embed_rerank_ft` to runs (D065) |
 | 2026-11-20 | Added `data/eval/pool.jsonl` (D066) |
+| 2026-12-05 | Added `data/eval/qrels.tsv`, `label_audit.jsonl`, `label_agreement.json` (D066) |

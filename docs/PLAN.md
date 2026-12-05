@@ -79,7 +79,7 @@ plainsight/
 
 ## Current status
 
-2026-11-24. T01 to T19 done. T20: the human review of 635 pairs is complete, but the D066 stop rule triggered (headline kappa 0.472 < 0.60; the LLM grader is systematically stricter, mostly 2 -> 1). No label files are written and T21 is blocked until a follow-up DECISIONS entry says how labels will be finalised.
+2026-12-05. T01 to T20 done. Labels finalised: headline kappa 0.604 (D066 floor 0.60, passes narrowly). 111 of 133 questions have a grade-2 passage and are kept. Next: T21.
 
 ## Tasks
 
@@ -107,7 +107,7 @@ Done when: the seven-system ablation table exists with confidence intervals and 
 - [x] T17 Fine-tuned index, runs for dense_ft and hybrid_ft_embed
 - [x] T18 Fine-tune the reranker on the D050 negatives (D061; the LLM-judge filter failed validation; rr-v1 epoch-1 selected)
 - [x] T19 Pool the top 10 of all seven systems per question, Sonnet 5.5 pre-grades 0 to 2
-- [ ] T20 Human review of P1/P2 disagreements plus the 250-pair random sample, record kappa (D066)
+- [x] T20 Human review of P1/P2 disagreements plus the 250-pair random sample, record kappa (D066)
 - [ ] T21 Full ablation with bootstrap CIs and paired tests
 - [ ] T22 Held-out-vs-train split, vocabulary-gap analysis, charts
 

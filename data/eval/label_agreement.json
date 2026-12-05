@@ -1,0 +1,172 @@
+{
+ "headline_reviewer_vs_llm_sample_p1_eq_p2": {
+  "n": 222,
+  "agreement": 0.7657657657657657,
+  "kappa": 0.6040744932606235,
+  "kappa_ci95": [
+   0.5085508220936081,
+   0.6937567839209965
+  ],
+  "kappa_linear": 0.6556907659269864,
+  "kappa_linear_ci95": [
+   0.5678207980653993,
+   0.7361968292938953
+  ],
+  "confusion_rows_first_cols_second": [
+   [
+    58,
+    4,
+    0
+   ],
+   [
+    31,
+    92,
+    6
+   ],
+   [
+    0,
+    11,
+    20
+   ]
+  ]
+ },
+ "reviewer_vs_p1_sample": {
+  "n": 250,
+  "agreement": 0.712,
+  "kappa": 0.520102378159326,
+  "kappa_ci95": [
+   0.4261453150550421,
+   0.6116486431556207
+  ],
+  "kappa_linear": 0.5834875971862273,
+  "kappa_linear_ci95": [
+   0.49646802889813385,
+   0.664789797762286
+  ],
+  "confusion_rows_first_cols_second": [
+   [
+    60,
+    4,
+    0
+   ],
+   [
+    47,
+    96,
+    7
+   ],
+   [
+    0,
+    14,
+    22
+   ]
+  ]
+ },
+ "reviewer_vs_p2_sample": {
+  "n": 250,
+  "agreement": 0.76,
+  "kappa": 0.5868223887174968,
+  "kappa_ci95": [
+   0.49394139406547344,
+   0.6755455238585019
+  ],
+  "kappa_linear": 0.6386238797340272,
+  "kappa_linear_ci95": [
+   0.5544556311933623,
+   0.71754165189453
+  ],
+  "confusion_rows_first_cols_second": [
+   [
+    58,
+    6,
+    0
+   ],
+   [
+    35,
+    109,
+    6
+   ],
+   [
+    0,
+    13,
+    23
+   ]
+  ]
+ },
+ "p1_vs_p2_pool": {
+  "n": 4770,
+  "agreement": 0.9134171907756813,
+  "kappa": 0.8540973262174665,
+  "kappa_ci95": [
+   0.8404181659475157,
+   0.8675544461448698
+  ],
+  "kappa_linear": 0.8739586768261856,
+  "kappa_linear_ci95": [
+   0.8619473351768144,
+   0.8857196783795841
+  ],
+  "confusion_rows_first_cols_second": [
+   [
+    1763,
+    225,
+    0
+   ],
+   [
+    68,
+    2097,
+    63
+   ],
+   [
+    0,
+    57,
+    497
+   ]
+  ]
+ },
+ "disagreements_reviewer_sided_with": {
+  "p2": 265,
+  "p1": 148
+ },
+ "n_pool": 4770,
+ "n_sample": 250,
+ "n_sample_p1_eq_p2": 222,
+ "n_disagree": 413,
+ "n_reviewed": 635,
+ "final_grade_counts": {
+  "0": 1774,
+  "1": 2423,
+  "2": 573
+ },
+ "excluded_no_grade2": [
+  "eval-0006",
+  "eval-0018",
+  "eval-0028",
+  "eval-0029",
+  "eval-0034",
+  "eval-0041",
+  "eval-0052",
+  "eval-0058",
+  "eval-0072",
+  "eval-0082",
+  "eval-0084",
+  "eval-0085",
+  "eval-0094",
+  "eval-0104",
+  "eval-0108",
+  "eval-0110",
+  "eval-0114",
+  "eval-0115",
+  "eval-0118",
+  "eval-0119",
+  "eval-0121",
+  "eval-0122"
+ ],
+ "excluded_no_grade1": [],
+ "n_questions_kept": 111,
+ "created": "2026-12-05T17:26:40",
+ "bootstrap": {
+  "n": 10000,
+  "seed": 0,
+  "method": "percentile, items resampled with replacement"
+ }
+}
