@@ -79,7 +79,7 @@ plainsight/
 
 ## Current status
 
-2026-12-05. T01 to T20 done. Labels finalised: headline kappa 0.604 (D066 floor 0.60, passes narrowly). 111 of 133 questions have a grade-2 passage and are kept. Next: T21.
+2026-12-06. T01 to T21 done. Ablation (D067, 111 questions): nDCG@10 0.607 (hybrid_base_rerank_base) to 0.657 (hybrid_ft_embed_rerank_ft), +0.050, Holm p 0.024. The embedder alone shows no measurable gain (+0.008). Next: T22.
 
 ## Tasks
 
@@ -108,7 +108,7 @@ Done when: the seven-system ablation table exists with confidence intervals and 
 - [x] T18 Fine-tune the reranker on the D050 negatives (D061; the LLM-judge filter failed validation; rr-v1 epoch-1 selected)
 - [x] T19 Pool the top 10 of all seven systems per question, Sonnet 5.5 pre-grades 0 to 2
 - [x] T20 Human review of P1/P2 disagreements plus the 250-pair random sample, record kappa (D066)
-- [ ] T21 Full ablation with bootstrap CIs and paired tests
+- [x] T21 Full ablation with bootstrap CIs and paired tests
 - [ ] T22 Held-out-vs-train split, vocabulary-gap analysis, charts
 
 ### Phase 3: learning app, polish, release

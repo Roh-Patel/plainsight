@@ -304,15 +304,20 @@ System names: `bm25`, `dense_base`, `dense_ft`, `hybrid_base`, `hybrid_base_rera
 ```
 
 ### results/per_query/{system}.jsonl
-Written by `eval/evaluate.py` (T09). One row per question per system. T21 and T22 aggregate from these. `min_grade` is the relevance threshold for recall, MRR and paper_hit (2 primary, 1 appendix variant). `judged@k` is the fraction of the top k with a label in qrels.tsv.
+Written by `eval/ablation.py` (T21; `eval/evaluate.py` writes the same format for one threshold). One row per kept question (111, D066) per system per `min_grade`, grade 2 rows first. T22 aggregates from these. `min_grade` is the relevance threshold for recall, MRR and paper_hit (2 primary, 1 appendix variant). `judged@k` is the fraction of the top k with a label in qrels.tsv.
 
 ```json
 {"qid": "eval-0001", "system": "bm25", "min_grade": 2, "ndcg@10": 0.0, "recall@10": 0.0, "recall@20": 0.0, "mrr@10": 0.0, "paper_hit@10": 0.0, "judged@10": 0.0, "judged@20": 0.0}
 ```
 
-### results/{experiment}.json (planned, T21)
+### results/{experiment}.json and .md
+Written by `eval/ablation.py` (T21, D067); refuses to overwrite. `.md` holds the same tables for reading. Every `{mean, ci95}` is over the kept questions with the shared bootstrap (10,000, seed 0). `systems` uses grade >= 2, `systems_grade1` grade >= 1. `comparisons` keys are `"{baseline} -> {treatment}"`; `diff` is treatment minus baseline; only nDCG@10 has a `test`. Breakdown keys: `style=...`, `tag=...` (`tag=untagged` for no tags); each has its own bootstrap.
+
 ```json
-{"experiment": "ablation-v1", "date": "2026-11-01", "n_questions": 133, "systems": {"bm25": {"ndcg@10": {"mean": 0.0, "ci95": [0.0, 0.0]}, "recall@10": {}, "recall@20": {}, "mrr@10": {}, "paper_hit@10": {}}}}
+{"experiment": "ablation-v1", "date": "2026-12-06", "n_questions": 111, "excluded": ["eval-0006"], "n_boot": 10000, "n_perm": 10000, "seed": 0, "alpha": 0.05, "primary": "ndcg@10", "wandb_run": "1mck2gub",
+ "systems": {"bm25": {"ndcg@10": {"mean": 0.0, "ci95": [0.0, 0.0]}}}, "systems_grade1": {},
+ "comparisons": {"bm25 -> dense_base": {"baseline": "bm25", "treatment": "dense_base", "diff": {"ndcg@10": {"mean": 0.0, "ci95": [0.0, 0.0]}}, "diff_grade1": {}, "cluster_ci95_ndcg@10": [0.0, 0.0], "wins_ties_losses": [0, 0, 0], "test": {"p": 0.0, "p_holm": 0.0, "reject": true}}},
+ "breakdowns": {"style=layperson": {"n": 39, "systems": {}, "comparisons": {}}}, "n_families": 12}
 ```
 
 ## Audit logs (not contracts)
@@ -334,3 +339,4 @@ Written by `eval/evaluate.py` (T09). One row per question per system. T21 and T2
 | 2026-11-19 | Added system `hybrid_ft_embed_rerank_ft` to runs (D065) |
 | 2026-11-20 | Added `data/eval/pool.jsonl` (D066) |
 | 2026-12-05 | Added `data/eval/qrels.tsv`, `label_audit.jsonl`, `label_agreement.json` (D066) |
+| 2026-12-06 | `results/per_query/{system}.jsonl` holds the 111 kept questions at both `min_grade` values; `results/{experiment}.json` format fixed (D067) |
