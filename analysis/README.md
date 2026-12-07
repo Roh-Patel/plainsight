@@ -9,4 +9,5 @@ One-off studies behind individual decisions in `docs/DECISIONS.md`. The pipeline
 | `eval/` | Topic title spot-check | D031 |
 | `queries/` | Prompt iteration runner, review sheets and scoring, form checks, source ranks of pilot queries, generation failure listings, per-paper eligibility survey | D037 to D044 |
 | `negatives/` | Rank-stratum hand check, reranker-as-filter calibration, threshold sweeps, hard-negative hand checks, pool survey, reranker timing, fresh label draws for judge validation | D045, D048 to D051, D062 |
+| `app/` | T24 live format pilot of the level-aware /ask prompt | D070 |
 | `training/` | Batch sampler composition, reranker group fill | D056, D063 |

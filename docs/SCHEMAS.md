@@ -1,6 +1,6 @@
 # Plainsight: data schemas
 
-Contract between components. Implemented through T23 unless marked (planned). When code diverges from a schema, update this file the same day.
+Contract between components. Implemented through T24 unless marked (planned). When code diverges from a schema, update this file the same day.
 
 ## Conventions
 
@@ -326,17 +326,22 @@ Written by `eval/t22_analysis.py` (T22, D068); refuses to overwrite. IDs and num
 ## App API (T23)
 
 ### POST /ask
-Request `{"question": "..."}`: 1 to 1,000 characters; whitespace is collapsed. Response (D069):
+Request `{"question": "...", "level": "layperson"}`: question 1 to 1,000 characters, whitespace collapsed; `level` is `layperson` (default), `undergrad` or `grad`, else 422. Response (D069, D070):
 ```json
-{"question": "...", "answer": "... [1] ... [2]", "status": "ok", "stop_reason": "end_turn", "model": "claude-sonnet-5-5",
+{"question": "...", "level": "layperson",
+ "short_answer": "... [1]", "papers_say": "... [1] ... [2]",
+ "glossary": [{"term": "as written in passage n", "definition": "...", "n": 2, "passage_id": "...", "definition_source": "background"}],
+ "status": "ok", "stop_reason": "end_turn", "model": "claude-sonnet-5-5",
  "citations": [{"n": 1, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "https://arxiv.org/abs/...", "snippet": "<= 300 chars"}],
  "citation_check": {"removed_out_of_range": 0, "no_citations": false},
+ "glossary_check": {"dropped_bad_n": 0, "dropped_term_not_in_passage": 0, "dropped_over_cap": 0},
  "context_passage_ids": ["... 5 ids, [1] first"], "top_rerank_score": 10.84,
  "results": [{"rank": 1, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "...", "score": 10.84}],
  "timings_ms": {"retrieve": 0.0, "rerank": 0.0, "generate": 0.0, "total": 0.0}}
 ```
-- `status`: `ok`, `refused` (answer empty, no citations), `truncated` (hit `max_tokens`), `no_passages` (no call made), `other`.
-- `citations` lists only the [n] that survive the check, in n order. `n` indexes `context_passage_ids`.
+- `status`: `ok`, `parse_error` (output not valid JSON in the D070 schema), `refused`, `truncated` (hit `max_tokens`), `no_passages` (no call made), `other`. Every status except `ok` returns empty text fields, an empty glossary and no citations.
+- `citations` lists the [n] that survive the check in `short_answer` and `papers_say`, in n order. `n` indexes `context_passage_ids`. Glossary `n` is the passage the term was found in, not a citation.
+- `definition_source` is always `background`: definitions are general knowledge, not claims from the papers (D070).
 - `results` is the reranked top 10 (raw logits). `top_rerank_score` is `null` when nothing was retrieved.
 - Full passage text is never returned, only snippets (D006).
 
@@ -365,3 +370,4 @@ Request `{"question": "..."}`: 1 to 1,000 characters; whitespace is collapsed. R
 | 2026-12-06 | `results/per_query/{system}.jsonl` holds the 111 kept questions at both `min_grade` values; `results/{experiment}.json` format fixed (D067) |
 | 2026-12-07 | Added `results/analysis-v1.json`, `.md` and `results/charts/` (D068) |
 | 2026-12-07 | Added the `/ask` and `/health` API contract (D069) |
+| 2026-12-07 | `/ask`: `level` added; `answer` replaced by `short_answer`, `papers_say`, `glossary`; `glossary_check` and status `parse_error` added (D070) |

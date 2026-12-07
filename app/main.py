@@ -1,20 +1,23 @@
-"""FastAPI app (T23, D069). Run from the repo root:
+"""FastAPI app (T23 D069, T24 D070). Run from the repo root:
 
     python -m app.main            serves on 127.0.0.1:8000 (needs Qdrant, the GPU and .env)
 
-POST /ask {"question": "..."} returns the answer, its citations and the reranked top 10.
+POST /ask {"question": "...", "level": "layperson|undergrad|grad"} returns the short answer,
+what the papers say, a glossary, the citations and the reranked top 10.
 GET /health reports whether the models are loaded.
 """
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from app.pipeline import MAX_QUESTION_CHARS
+from app.pipeline import DEFAULT_LEVEL, MAX_QUESTION_CHARS
 
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+    level: Literal["layperson", "undergrad", "grad"] = DEFAULT_LEVEL
 
 
 def create_app(pipeline=None):
@@ -39,7 +42,7 @@ def create_app(pipeline=None):
         q = " ".join(req.question.split())
         if not q:
             raise HTTPException(422, "question is empty")
-        return app.state.pipeline.ask(q)
+        return app.state.pipeline.ask(q, req.level)
 
     return app
 

@@ -1,19 +1,29 @@
-"""T23 /ask: citation check, snippets, prompt and the API, with fake retrieval and LLM
-(no GPU, Qdrant or API calls)."""
+"""T23/T24 /ask: citation and glossary checks, snippets, prompt, levels and the API, with
+fake retrieval and LLM (no GPU, Qdrant or API calls)."""
+import json
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.pipeline import (SNIPPET_CHARS, AskPipeline, Generator, build_user_message,
-                          check_citations, snippet)
+from app.pipeline import (LEVEL_PROMPTS, LEVELS, SNIPPET_CHARS, AskPipeline, Generator,
+                          build_user_message, check_citations, check_glossary, parse_answer,
+                          snippet)
 
 PASSAGES = [
     {"passage_id": f"2401.0000{i}::001::000", "paper_id": f"2401.0000{i}",
-     "section_title": "Intro" if i % 2 else "", "text": f"Passage {i} text. " * 40}
+     "section_title": "Intro" if i % 2 else "", "text": f"Passage {i} on transit  Photometry. " * 40}
     for i in range(8)
 ]
 TITLES = {p["paper_id"]: f"Paper {i}" for i, p in enumerate(PASSAGES)}
+RANKED = [(3, 5.0), (0, 4.0), (6, 3.5), (1, 1.0), (2, 0.5), (4, 0.1), (5, -1.0), (7, -2.0)]
+
+
+def answer_json(short="Hot Jupiters migrate [1].", papers="Also [2, 9] and [7].", glossary=None):
+    if glossary is None:
+        glossary = [{"term": "transit photometry", "definition": " Measuring dimming. ", "n": 2}]
+    return json.dumps({"short_answer": short, "papers_say": papers, "glossary": glossary})
 
 
 class FakeRetriever:
@@ -25,15 +35,13 @@ class FakeRetriever:
 
 
 class FakeGenerator:
-    def __init__(self, text="Hot Jupiters migrate [1]. Also [2, 9] and [7].", stop="end_turn"):
-        self.text, self.stop, self.calls = text, stop, []
+    def __init__(self, text=None, stop="end_turn"):
+        self.text = answer_json() if text is None else text
+        self.stop, self.calls = stop, []
 
-    def generate(self, question, passages):
-        self.calls.append((question, passages))
+    def generate(self, question, passages, level):
+        self.calls.append((question, passages, level))
         return self.text, self.stop, "claude-sonnet-5-5"
-
-
-RANKED = [(3, 5.0), (0, 4.0), (6, 3.5), (1, 1.0), (2, 0.5), (4, 0.1), (5, -1.0), (7, -2.0)]
 
 
 def make(gen=None, ranked=RANKED):
@@ -63,28 +71,62 @@ def test_user_message_numbers_passages():
     assert msg.endswith("<question>\nWhy?\n</question>")
 
 
+def test_parse_answer():
+    assert parse_answer(answer_json())["short_answer"] == "Hot Jupiters migrate [1]."
+    assert parse_answer("not json") is None
+    assert parse_answer(json.dumps({"short_answer": "a", "papers_say": "b"})) is None
+    assert parse_answer(answer_json(glossary=[{"term": "x", "definition": "y", "n": "1"}])) is None
+    assert parse_answer(answer_json(glossary=[{"term": "x", "definition": "y", "n": True}])) is None
+
+
+def test_check_glossary():
+    texts = ["The Rossiter-McLaughlin  effect was seen.", "Radial velocity data."]
+    entries = [
+        {"term": "rossiter-mclaughlin effect", "definition": "d", "n": 1},   # case/space-insensitive
+        {"term": "radial velocity", "definition": "d", "n": 1},              # wrong passage
+        {"term": "radial velocity", "definition": "d", "n": 3},              # out of range
+        {"term": "  ", "definition": "d", "n": 2},                           # empty term
+        {"term": "Radial velocity", "definition": "d", "n": 2},
+    ]
+    kept, drops = check_glossary(entries, texts, cap=1)
+    assert [g["term"] for g in kept] == ["rossiter-mclaughlin effect"]
+    assert drops == {"bad_n": 1, "term_not_in_passage": 2, "over_cap": 1}
+
+
 def test_ask_uses_top_k_and_maps_citations():
     gen = FakeGenerator()
-    out = make(gen).ask("q")
-    _, ctx = gen.calls[0]
+    out = make(gen).ask("q", "undergrad")
+    _, ctx, level = gen.calls[0]
+    assert level == "undergrad" and out["level"] == "undergrad"
     assert [c["passage_id"] for c in ctx] == [PASSAGES[i]["passage_id"] for i in (3, 0, 6, 1, 2)]
     assert out["status"] == "ok"
-    assert out["answer"] == "Hot Jupiters migrate [1]. Also [2] and."
+    assert out["short_answer"] == "Hot Jupiters migrate [1]."
+    assert out["papers_say"] == "Also [2] and."
     assert [(c["n"], c["passage_id"]) for c in out["citations"]] == [
         (1, PASSAGES[3]["passage_id"]), (2, PASSAGES[0]["passage_id"])]
     assert out["citations"][0]["url"] == "https://arxiv.org/abs/2401.00003"
     assert len(out["citations"][0]["snippet"]) <= SNIPPET_CHARS
     assert out["citation_check"] == {"removed_out_of_range": 2, "no_citations": False}
+    assert out["glossary"] == [{"term": "transit photometry", "definition": "Measuring dimming.",
+                                "n": 2, "passage_id": PASSAGES[0]["passage_id"],
+                                "definition_source": "background"}]
+    assert out["glossary_check"] == {"dropped_bad_n": 0, "dropped_term_not_in_passage": 0,
+                                     "dropped_over_cap": 0}
     assert out["top_rerank_score"] == 5.0
     assert [r["rank"] for r in out["results"]] == list(range(1, 9))
     assert out["results"][0]["title"] == "Paper 3"
 
 
-def test_ask_no_citations_and_refusal():
-    out = make(FakeGenerator("Not covered.")).ask("q")
-    assert out["citation_check"]["no_citations"] is True
-    out = make(FakeGenerator("partial [1]", stop="refusal")).ask("q")
-    assert out["status"] == "refused" and out["answer"] == "" and out["citations"] == []
+def test_ask_statuses():
+    out = make(FakeGenerator(answer_json("Not covered.", "Nothing here.", []))).ask("q")
+    assert out["level"] == "layperson" and out["citation_check"]["no_citations"] is True
+    out = make(FakeGenerator(answer_json(), stop="refusal")).ask("q")
+    assert out["status"] == "refused" and out["short_answer"] == "" and out["citations"] == []
+    out = make(FakeGenerator("{broken")).ask("q")
+    assert out["status"] == "parse_error" and out["glossary"] == [] and out["papers_say"] == ""
+    assert out["citation_check"]["no_citations"] is False
+    with pytest.raises(ValueError):
+        make().ask("q", "expert")
 
 
 def test_ask_no_passages_skips_generation():
@@ -94,26 +136,38 @@ def test_ask_no_passages_skips_generation():
 
 
 def test_generator_request_shape():
-    sent = {}
+    sent = []
 
     def create(**kw):
-        sent.update(kw)
+        sent.append(kw)
         return SimpleNamespace(content=[SimpleNamespace(type="thinking"),
-                                        SimpleNamespace(type="text", text=" Answer [1] ")],
+                                        SimpleNamespace(type="text", text=" {} ")],
                                stop_reason="end_turn", model="claude-sonnet-5-5")
 
     client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create)))
-    text, stop, model = Generator(client).generate("q", [{"title": "T", "section_title": "", "text": "x"}])
-    assert (text, stop, model) == ("Answer [1]", "end_turn", "claude-sonnet-5-5")
-    assert sent["model"] == "claude-sonnet-5-5" and sent["fallbacks"] == "default"
-    assert sent["max_tokens"] >= 16000
+    gen = Generator(client)
+    ctx = [{"title": "T", "section_title": "", "text": "x"}]
+    assert gen.generate("q", ctx, "grad") == ("{}", "end_turn", "claude-sonnet-5-5")
+    for level in LEVELS:
+        gen.generate("q", ctx, level)
+    kw = sent[0]
+    assert kw["model"] == "claude-sonnet-5-5" and kw["fallbacks"] == "default"
+    assert kw["max_tokens"] >= 16000
+    assert kw["output_config"]["format"]["type"] == "json_schema"
+    assert kw["system"].endswith(LEVEL_PROMPTS["grad"])
+    assert len({k["system"] for k in sent[1:]}) == 3
 
 
 def test_api():
-    client = TestClient(create_app(make()))
+    gen = FakeGenerator()
+    client = TestClient(create_app(make(gen)))
     assert client.get("/health").json() == {"status": "ok"}
     r = client.post("/ask", json={"question": "  why   hot jupiters? "})
     assert r.status_code == 200 and r.json()["question"] == "why hot jupiters?"
+    assert r.json()["level"] == "layperson"
+    assert client.post("/ask", json={"question": "q", "level": "grad"}).json()["level"] == "grad"
+    assert [c[2] for c in gen.calls] == ["layperson", "grad"]
+    assert client.post("/ask", json={"question": "q", "level": "expert"}).status_code == 422
     assert client.post("/ask", json={"question": ""}).status_code == 422
     assert client.post("/ask", json={"question": "   "}).status_code == 422
     assert client.post("/ask", json={"question": "x" * 1001}).status_code == 422
