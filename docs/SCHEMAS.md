@@ -1,6 +1,6 @@
 # Plainsight: data schemas
 
-Contract between components. Implemented through T18 unless marked (planned). When code diverges from a schema, update this file the same day.
+Contract between components. Implemented through T23 unless marked (planned). When code diverges from a schema, update this file the same day.
 
 ## Conventions
 
@@ -323,6 +323,26 @@ Written by `eval/ablation.py` (T21, D067); refuses to overwrite. `.md` holds the
 ### results/analysis-v1.json, .md and results/charts/
 Written by `eval/t22_analysis.py` (T22, D068); refuses to overwrite. IDs and numbers only. Top-level keys: `experiment`, `date`, `n_questions`, `excluded`, `n_boot`, `n_perm`, `seed`, `alpha`, `wandb_run`, `refusal_cluster` (`n`, `qids`), `buckets` (`low`/`mid`/`high`: `range`, `n`, `style`, `tag`, `mean_grade2`, `systems`, `comparisons`), `gap_tests` (`headline`, `embedder`: `pair`, `gain_low`, `gain_high`, `low_minus_high`, `spearman_gain_vs_overlap`, `test`), `spearman_overlap_vs_grade2`, `held_out` (`n_both`, `n_test_gold`, `systems.{s}.recall@{k}` with `test_gold`, `train_gold`, `test_minus_train`, `test_gold_all`; `pairs`), `exposure` (`exposed`, `not_exposed`), `per_question` (`qid`, `overlap`, `n_grade2`, `bucket`, `exposed`). Charts: `ndcg_by_system`, `vocab_gap`, `heldout_recall20`, each `.png` and `.svg`.
 
+## App API (T23)
+
+### POST /ask
+Request `{"question": "..."}`: 1 to 1,000 characters; whitespace is collapsed. Response (D069):
+```json
+{"question": "...", "answer": "... [1] ... [2]", "status": "ok", "stop_reason": "end_turn", "model": "claude-sonnet-5-5",
+ "citations": [{"n": 1, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "https://arxiv.org/abs/...", "snippet": "<= 300 chars"}],
+ "citation_check": {"removed_out_of_range": 0, "no_citations": false},
+ "context_passage_ids": ["... 5 ids, [1] first"], "top_rerank_score": 10.84,
+ "results": [{"rank": 1, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "...", "score": 10.84}],
+ "timings_ms": {"retrieve": 0.0, "rerank": 0.0, "generate": 0.0, "total": 0.0}}
+```
+- `status`: `ok`, `refused` (answer empty, no citations), `truncated` (hit `max_tokens`), `no_passages` (no call made), `other`.
+- `citations` lists only the [n] that survive the check, in n order. `n` indexes `context_passage_ids`.
+- `results` is the reranked top 10 (raw logits). `top_rerank_score` is `null` when nothing was retrieved.
+- Full passage text is never returned, only snippets (D006).
+
+### GET /health
+`{"status": "ok"}` once the models are loaded.
+
 ## Audit logs (not contracts)
 
 - `processed/parse_log.jsonl`: one row per attempted paper (3,009), status `parsed`, `dropped` or `error`, with garble ratio, coverage and kept and dropped titles. A paper with garble above 0.01 is dropped on future runs.
@@ -344,3 +364,4 @@ Written by `eval/t22_analysis.py` (T22, D068); refuses to overwrite. IDs and num
 | 2026-12-05 | Added `data/eval/qrels.tsv`, `label_audit.jsonl`, `label_agreement.json` (D066) |
 | 2026-12-06 | `results/per_query/{system}.jsonl` holds the 111 kept questions at both `min_grade` values; `results/{experiment}.json` format fixed (D067) |
 | 2026-12-07 | Added `results/analysis-v1.json`, `.md` and `results/charts/` (D068) |
+| 2026-12-07 | Added the `/ask` and `/health` API contract (D069) |

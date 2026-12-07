@@ -1,0 +1,49 @@
+"""FastAPI app (T23, D069). Run from the repo root:
+
+    python -m app.main            serves on 127.0.0.1:8000 (needs Qdrant, the GPU and .env)
+
+POST /ask {"question": "..."} returns the answer, its citations and the reranked top 10.
+GET /health reports whether the models are loaded.
+"""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+from app.pipeline import MAX_QUESTION_CHARS
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+
+
+def create_app(pipeline=None):
+    """pipeline: an AskPipeline, or None to load the real one at startup."""
+
+    @asynccontextmanager
+    async def lifespan(app):
+        if app.state.pipeline is None:
+            from app.pipeline import AskPipeline
+            app.state.pipeline = AskPipeline.load()
+        yield
+
+    app = FastAPI(title="Plainsight", lifespan=lifespan)
+    app.state.pipeline = pipeline
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok" if app.state.pipeline is not None else "loading"}
+
+    @app.post("/ask")
+    def ask(req: AskRequest):  # sync: runs in the threadpool, GPU work is locked inside
+        q = " ".join(req.question.split())
+        if not q:
+            raise HTTPException(422, "question is empty")
+        return app.state.pipeline.ask(q)
+
+    return app
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(create_app(), host="127.0.0.1", port=8000)
