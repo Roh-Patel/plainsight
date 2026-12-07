@@ -70,3 +70,18 @@ def holm(pvals: Mapping[str, float], alpha: float = ALPHA) -> dict[str, dict]:
             stopped = True
         out[k] = {"p": pvals[k], "p_holm": running, "reject": not stopped}
     return out
+
+
+def two_group_permutation(a, b, n_perm: int = N_PERM, seed: int = SEED) -> float:
+    """Two-sided test of mean(a) = mean(b) by shuffling group labels.
+    p = (b + 1) / (n_perm + 1)."""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    pooled, na = np.concatenate([a, b]), len(a)
+    obs = abs(a.mean() - b.mean())
+    rng = np.random.default_rng(seed)
+    hits = 0
+    for _ in range(n_perm):
+        x = rng.permutation(pooled)
+        if abs(x[:na].mean() - x[na:].mean()) >= obs - 1e-12:
+            hits += 1
+    return (hits + 1) / (n_perm + 1)

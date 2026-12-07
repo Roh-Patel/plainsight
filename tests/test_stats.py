@@ -77,3 +77,15 @@ def test_cluster_bootstrap_keeps_clusters_whole():
             assert len({counts[i] for i in m}) == 1  # every member drawn equally often
     r = mean_ci([1.0, 1.0, 0.0, 0.5, 0.5, 0.5], draws)
     assert r["mean"] == pytest.approx(3.5 / 6)
+
+
+def test_two_group_permutation():
+    from eval.stats import two_group_permutation
+    assert two_group_permutation([1.0, 2.0], [1.0, 2.0], 999) == 1.0
+    # fully separated groups of 6: exact two-sided p = 2 / C(12, 6) = 0.0022
+    p = two_group_permutation([1.0] * 6, [0.0] * 6, 20000)
+    assert p == pytest.approx(2 / 924, abs=0.002)
+    # deterministic for a seed; swapping groups only changes the random stream
+    a, b = [0.1, 0.5, 0.3, 0.7], [0.2, 0.9, 0.4]
+    assert two_group_permutation(a, b) == two_group_permutation(a, b)
+    assert two_group_permutation(a, b) == pytest.approx(two_group_permutation(b, a), abs=0.03)

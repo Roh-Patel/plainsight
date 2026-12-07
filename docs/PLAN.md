@@ -79,7 +79,7 @@ plainsight/
 
 ## Current status
 
-2026-12-06. T01 to T21 done. Ablation (D067, 111 questions): nDCG@10 0.607 (hybrid_base_rerank_base) to 0.657 (hybrid_ft_embed_rerank_ft), +0.050, Holm p 0.024. The embedder alone shows no measurable gain (+0.008). Next: T22.
+2026-12-07. T01 to T22 done. Ablation (D067, 111 questions): nDCG@10 0.607 (hybrid_base_rerank_base) to 0.657 (hybrid_ft_embed_rerank_ft), +0.050, Holm p 0.024. Vocabulary gap (D068): the gain is +0.118 on low-overlap questions and +0.021 on high (Holm p 0.024), with a gold-count confound. Next: T23.
 
 ## Tasks
 
@@ -109,7 +109,7 @@ Done when: the seven-system ablation table exists with confidence intervals and 
 - [x] T19 Pool the top 10 of all seven systems per question, Sonnet 5.5 pre-grades 0 to 2
 - [x] T20 Human review of P1/P2 disagreements plus the 250-pair random sample, record kappa (D066)
 - [x] T21 Full ablation with bootstrap CIs and paired tests
-- [ ] T22 Held-out-vs-train split, vocabulary-gap analysis, charts
+- [x] T22 Held-out-vs-train split, vocabulary-gap analysis, charts
 
 ### Phase 3: learning app, polish, release
 Done when: a clean clone runs with one docker-compose command and the models and write-up are public.

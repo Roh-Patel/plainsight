@@ -36,7 +36,7 @@ data/
   eval/questions.jsonl  questions_draft.txt  topics.txt  topics_draft.txt  qrels.tsv  label_agreement.json
         pool.jsonl|.manifest.json  label_audit.jsonl  raw/  review/
 runs/{system}.jsonl
-results/{experiment}.json  results/per_query/{system}.jsonl
+results/{experiment}.json|.md  results/per_query/{system}.jsonl  results/charts/
 models/embedder/{tag}/checkpoint-{step}/ and final/   (gitignored)
 models/reranker/{tag}/epoch-{n}/                      (gitignored)
 ```
@@ -320,6 +320,9 @@ Written by `eval/ablation.py` (T21, D067); refuses to overwrite. `.md` holds the
  "breakdowns": {"style=layperson": {"n": 39, "systems": {}, "comparisons": {}}}, "n_families": 12}
 ```
 
+### results/analysis-v1.json, .md and results/charts/
+Written by `eval/t22_analysis.py` (T22, D068); refuses to overwrite. IDs and numbers only. Top-level keys: `experiment`, `date`, `n_questions`, `excluded`, `n_boot`, `n_perm`, `seed`, `alpha`, `wandb_run`, `refusal_cluster` (`n`, `qids`), `buckets` (`low`/`mid`/`high`: `range`, `n`, `style`, `tag`, `mean_grade2`, `systems`, `comparisons`), `gap_tests` (`headline`, `embedder`: `pair`, `gain_low`, `gain_high`, `low_minus_high`, `spearman_gain_vs_overlap`, `test`), `spearman_overlap_vs_grade2`, `held_out` (`n_both`, `n_test_gold`, `systems.{s}.recall@{k}` with `test_gold`, `train_gold`, `test_minus_train`, `test_gold_all`; `pairs`), `exposure` (`exposed`, `not_exposed`), `per_question` (`qid`, `overlap`, `n_grade2`, `bucket`, `exposed`). Charts: `ndcg_by_system`, `vocab_gap`, `heldout_recall20`, each `.png` and `.svg`.
+
 ## Audit logs (not contracts)
 
 - `processed/parse_log.jsonl`: one row per attempted paper (3,009), status `parsed`, `dropped` or `error`, with garble ratio, coverage and kept and dropped titles. A paper with garble above 0.01 is dropped on future runs.
@@ -340,3 +343,4 @@ Written by `eval/ablation.py` (T21, D067); refuses to overwrite. `.md` holds the
 | 2026-11-20 | Added `data/eval/pool.jsonl` (D066) |
 | 2026-12-05 | Added `data/eval/qrels.tsv`, `label_audit.jsonl`, `label_agreement.json` (D066) |
 | 2026-12-06 | `results/per_query/{system}.jsonl` holds the 111 kept questions at both `min_grade` values; `results/{experiment}.json` format fixed (D067) |
+| 2026-12-07 | Added `results/analysis-v1.json`, `.md` and `results/charts/` (D068) |
