@@ -1,5 +1,6 @@
-"""/ask pipeline (T23 D069, T24 D070): system 6 retrieval, then a level-aware answer
-generated from the top reranked passages only, with citation and glossary checks.
+"""/ask pipeline (T23 D069, T24 D070, T25 D071): system 6 retrieval, then a level-aware
+answer generated from the top reranked passages only, with citation and glossary checks,
+plus go-deeper suggestions that prefer review papers for beginners.
 
 Retrieval reuses the evaluated classes unchanged: BM25 + dense_ft (Qdrant, exact)
 fused by RRF (top 100), reranked by rr-v1 epoch-1 over the top 50 (D023 to D025).
@@ -21,7 +22,10 @@ SHOW_TOP = 10                   # reranked hits returned in the response
 SNIPPET_CHARS = 300             # D006: short snippets only
 MAX_QUESTION_CHARS = 1000
 RERANKER_PATH = "models/reranker/rr-v1/epoch-1"
-CANDIDATES = Path("data/processed/candidates.jsonl")
+PAPERS = Path("data/processed/papers.jsonl")
+GO_DEEPER_N = 3
+REVIEW_WINDOW = 20             # D071: reviews may jump ahead only from reranked rank <= 20
+BEGINNER_LEVELS = ("layperson", "undergrad")
 
 LEVELS = ("layperson", "undergrad", "grad")
 DEFAULT_LEVEL = "layperson"
@@ -146,14 +150,32 @@ def check_glossary(entries, context_texts, cap=GLOSSARY_MAX):
     return kept, drops
 
 
-def load_titles(paper_ids, path=CANDIDATES):
-    want, out = set(paper_ids), {}
+def load_papers(path=PAPERS):
+    """paper_id -> (title, is_review) from papers.jsonl (D071)."""
+    out = {}
     with open(path, encoding="utf-8") as f:
         for line in f:
             r = json.loads(line)
-            if r["paper_id"] in want:
-                out[r["paper_id"]] = " ".join(r["title"].split())
+            out[r["paper_id"]] = (r["title"], r["is_review"])
     return out
+
+
+def go_deeper(ranked, k, paper_of, is_review, level, n=GO_DEEPER_N, window=REVIEW_WINDOW):
+    """D071. ranked: [(point_id, score)] best first. Returns [(rank, point_id, score)]:
+    best passage per paper after the first k, skipping papers in the first k; for beginner
+    levels, review-paper candidates within `window` come first. Both groups keep rank order."""
+    context_papers = {paper_of(pid) for pid, _ in ranked[:k]}
+    seen, cands = set(), []
+    for rank, (pid, score) in enumerate(ranked[k:], k + 1):
+        paper = paper_of(pid)
+        if paper in context_papers or paper in seen:
+            continue
+        seen.add(paper)
+        cands.append((rank, pid, score))
+    if level in BEGINNER_LEVELS:
+        front = [c for c in cands if c[0] <= window and is_review(c[1])]
+        cands = front + [c for c in cands if c not in front]
+    return cands[:n]
 
 
 class Retriever:
@@ -202,23 +224,26 @@ class Generator:
 
 
 class AskPipeline:
-    def __init__(self, retriever, generator, passages, titles, context_k=CONTEXT_K):
+    def __init__(self, retriever, generator, passages, papers, context_k=CONTEXT_K):
         """passages: list indexed by point_id of dicts with passage_id, paper_id,
-        section_title, text. titles: paper_id -> title."""
+        section_title, text. papers: paper_id -> (title, is_review)."""
         self.retriever, self.generator = retriever, generator
-        self.passages, self.titles, self.k = passages, titles, context_k
+        self.passages, self.papers, self.k = passages, papers, context_k
 
     @classmethod
     def load(cls):
         passages = load_passages(("passage_id", "paper_id", "section_title", "text"))
-        titles = load_titles({p["paper_id"] for p in passages})
+        papers = load_papers()
+        missing = {p["paper_id"] for p in passages} - set(papers)
+        if missing:
+            raise RuntimeError(f"{len(missing)} papers missing from {PAPERS}; rebuild it")
         retriever = Retriever(texts=[p["text"] for p in passages])
-        return cls(retriever, Generator(), passages, titles)
+        return cls(retriever, Generator(), passages, papers)
 
     def _info(self, point_id):
         p = self.passages[point_id]
         return {"passage_id": p["passage_id"], "paper_id": p["paper_id"],
-                "title": self.titles.get(p["paper_id"], ""),
+                "title": self.papers[p["paper_id"]][0],
                 "section_title": p["section_title"],
                 "url": f"https://arxiv.org/abs/{p['paper_id']}"}
 
@@ -271,6 +296,12 @@ class AskPipeline:
             "citation_check": {"removed_out_of_range": removed,
                                "no_citations": status == "ok" and not cited},
             "glossary_check": {f"dropped_{r}": n for r, n in drops.items()},
+            "go_deeper": [{"rank": r, **self._info(pid), "score": s,
+                           "snippet": snippet(self.passages[pid]["text"]),
+                           "is_review": self.papers[self.passages[pid]["paper_id"]][1]}
+                          for r, pid, s in go_deeper(
+                              ranked, self.k, lambda i: self.passages[i]["paper_id"],
+                              lambda i: self.papers[self.passages[i]["paper_id"]][1], level)],
             "context_passage_ids": [self.passages[i]["passage_id"] for i in context_ids],
             "top_rerank_score": ranked[0][1] if ranked else None,
             "results": [{"rank": r, **self._info(pid), "score": s}

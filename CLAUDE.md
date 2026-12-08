@@ -26,7 +26,7 @@ Operating instructions for Claude Code and similar tools. The project record its
 
 - Windows 11, Python 3.11.1 in `.venv` (`.venv/Scripts/python.exe`), RTX 5070 12 GB. Run everything from the repo root as modules: `python -m pkg.module`.
 - Commands given to the user to run themselves use **cmd syntax** (e.g. `models\reranker\...`, `set VAR=...`). Claude's own shell tools are bash/PowerShell; that is fine for Claude's own use.
-- Tests: `.venv/Scripts/python.exe -m pytest tests -q` (90 pass as of 2026-12-07).
+- Tests: `.venv/Scripts/python.exe -m pytest tests -q` (103 pass as of 2026-12-07).
 - Qdrant 1.20.0 runs in Docker as container `qdrant` on 127.0.0.1:6333. `ranx` is only in `.venv-xcheck`.
 - W&B project `plainsight`. Secrets in `.env` (never read aloud or commit).
 

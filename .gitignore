@@ -7,6 +7,7 @@ wandb/
 data/raw/
 data/processed/*
 !data/processed/splits.json
+!data/processed/review_labels.tsv
 data/synthetic/raw/
 data/synthetic_val/raw/
 data/eval/raw/

@@ -1,4 +1,4 @@
-"""T23/T24 /ask: citation and glossary checks, snippets, prompt, levels and the API, with
+"""T23 to T25 /ask: citation and glossary checks, snippets, prompt, levels, go-deeper and the API, with
 fake retrieval and LLM (no GPU, Qdrant or API calls)."""
 import json
 from types import SimpleNamespace
@@ -8,15 +8,15 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.pipeline import (LEVEL_PROMPTS, LEVELS, SNIPPET_CHARS, AskPipeline, Generator,
-                          build_user_message, check_citations, check_glossary, parse_answer,
-                          snippet)
+                          build_user_message, check_citations, check_glossary, go_deeper,
+                          parse_answer, snippet)
 
 PASSAGES = [
     {"passage_id": f"2401.0000{i}::001::000", "paper_id": f"2401.0000{i}",
      "section_title": "Intro" if i % 2 else "", "text": f"Passage {i} on transit  Photometry. " * 40}
     for i in range(8)
 ]
-TITLES = {p["paper_id"]: f"Paper {i}" for i, p in enumerate(PASSAGES)}
+PAPERS = {p["paper_id"]: (f"Paper {i}", i == 7) for i, p in enumerate(PASSAGES)}  # paper 7 is a review
 RANKED = [(3, 5.0), (0, 4.0), (6, 3.5), (1, 1.0), (2, 0.5), (4, 0.1), (5, -1.0), (7, -2.0)]
 
 
@@ -45,7 +45,7 @@ class FakeGenerator:
 
 
 def make(gen=None, ranked=RANKED):
-    return AskPipeline(FakeRetriever(ranked), gen or FakeGenerator(), PASSAGES, TITLES)
+    return AskPipeline(FakeRetriever(ranked), gen or FakeGenerator(), PASSAGES, PAPERS)
 
 
 def test_check_citations():
@@ -171,3 +171,28 @@ def test_api():
     assert client.post("/ask", json={"question": ""}).status_code == 422
     assert client.post("/ask", json={"question": "   "}).status_code == 422
     assert client.post("/ask", json={"question": "x" * 1001}).status_code == 422
+
+
+def test_go_deeper():
+    # point_id -> paper; papers A (pids 0, 5), B (1), C (2), D (3), E (4), R review (6, 7), F (8)
+    paper = {0: "A", 1: "B", 2: "C", 3: "D", 4: "E", 5: "A", 6: "R", 7: "R", 8: "F"}
+    ranked = [(0, 9.0), (1, 8.0), (2, 7.0), (5, 6.0), (3, 5.0), (6, 4.0), (8, 3.0), (7, 2.0), (4, 1.0)]
+    rev = lambda pid: paper[pid] == "R"
+    grad = go_deeper(ranked, 2, paper.get, rev, "grad")
+    assert grad == [(3, 2, 7.0), (5, 3, 5.0), (6, 6, 4.0)]  # A skipped (in context), one per paper
+    lay = go_deeper(ranked, 2, paper.get, rev, "layperson")
+    assert lay == [(6, 6, 4.0), (3, 2, 7.0), (5, 3, 5.0)]
+    assert go_deeper(ranked, 2, paper.get, rev, "layperson", window=5) == grad  # review beyond window
+    assert go_deeper(ranked, 8, paper.get, rev, "undergrad") == [(9, 4, 1.0)]
+    assert go_deeper([], 5, paper.get, rev, "grad") == []
+
+
+def test_ask_go_deeper_fields():
+    out = make().ask("q", "undergrad")
+    # context = pids 3, 0, 6, 1, 2; remaining 4, 5, 7 (all distinct papers); 7 is a review at rank 8
+    assert [(g["rank"], g["passage_id"], g["is_review"]) for g in out["go_deeper"]] == [
+        (8, PASSAGES[7]["passage_id"], True), (6, PASSAGES[4]["passage_id"], False),
+        (7, PASSAGES[5]["passage_id"], False)]
+    g = out["go_deeper"][0]
+    assert g["url"] == "https://arxiv.org/abs/2401.00007" and len(g["snippet"]) <= SNIPPET_CHARS
+    assert [g["rank"] for g in make().ask("q", "grad")["go_deeper"]] == [6, 7, 8]

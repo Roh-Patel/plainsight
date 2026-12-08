@@ -1,6 +1,6 @@
 # Plainsight: data schemas
 
-Contract between components. Implemented through T24 unless marked (planned). When code diverges from a schema, update this file the same day.
+Contract between components. Implemented through T25 unless marked (planned). When code diverges from a schema, update this file the same day.
 
 ## Conventions
 
@@ -20,7 +20,7 @@ data/
   raw/fetch_log.jsonl
   processed/
     candidates.jsonl  parsed.jsonl  passages.jsonl  splits.json
-    papers.jsonl                      (planned, not built)
+    papers.jsonl  review_labels.tsv (tracked)
     parse_log.jsonl  chunk_drops.jsonl   audit logs, not contracts
     index/dense_base.npy|.manifest.json   dense_ft.npy|.manifest.json
     index/bm25/   index/qdrant_{collection}.manifest.json
@@ -62,12 +62,16 @@ One row per snapshot paper with astro-ph.EP in its categories and a v1 date of 2
 {"paper_id": "2401.01234", "title": "...", "authors": ["..."], "published": "2024-01-03", "arxiv_categories": ["astro-ph.EP", "astro-ph.SR"], "abstract": "..."}
 ```
 
-### processed/papers.jsonl (planned, not built)
-One row per paper kept after parsing. `is_review` has no data source yet (needed at T25).
+### processed/papers.jsonl
+One row per paper with at least one passage (3,008), sorted by `paper_id`. Written by `ingest/build_papers.py write` (T25, D071), which refuses to overwrite; `check` compares a rebuild. Read by the app for titles and `is_review`.
 
 ```json
-{"paper_id": "2401.01234", "title": "...", "authors": ["..."], "published": "2024-01-03", "arxiv_categories": ["astro-ph.EP"], "abstract": "...", "html_path": "data/raw/html/2401.01234.html", "is_review": false, "n_passages": 41}
+{"paper_id": "2401.01234", "title": "...", "authors": ["..."], "published": "2024-01-03", "arxiv_categories": ["astro-ph.EP"], "abstract": "...", "html_path": "data/raw/html/2401.01234.html", "is_review": false, "review_basis": null, "n_passages": 41}
 ```
+- `title` is whitespace-collapsed. `review_basis`: `"comments"` (comments rule), `"hand_label"` (abstract rule plus a yes label) or `null` (not a review).
+
+### processed/review_labels.tsv
+Tab-separated, header `paper_id	is_review`, values `yes` or `no`, sorted. One row per paper matched only by the D071 abstract rule. Hand labels by the human reviewer, tracked in git. Written from the filled `scratch_runs/review_check.tsv` by `ingest/build_papers.py labels`, which refuses to overwrite.
 
 ### processed/parsed.jsonl
 Written by T04 (`ingest/parse_html.py`), read by T05. One row per parseable paper (3,008). No title or abstract. A unit is one section's own text, with nested sections split off as separate units.
@@ -335,6 +339,7 @@ Request `{"question": "...", "level": "layperson"}`: question 1 to 1,000 charact
  "citations": [{"n": 1, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "https://arxiv.org/abs/...", "snippet": "<= 300 chars"}],
  "citation_check": {"removed_out_of_range": 0, "no_citations": false},
  "glossary_check": {"dropped_bad_n": 0, "dropped_term_not_in_passage": 0, "dropped_over_cap": 0},
+ "go_deeper": [{"rank": 8, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "...", "score": 3.1, "snippet": "<= 300 chars", "is_review": true}],
  "context_passage_ids": ["... 5 ids, [1] first"], "top_rerank_score": 10.84,
  "results": [{"rank": 1, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "...", "score": 10.84}],
  "timings_ms": {"retrieve": 0.0, "rerank": 0.0, "generate": 0.0, "total": 0.0}}
@@ -342,6 +347,7 @@ Request `{"question": "...", "level": "layperson"}`: question 1 to 1,000 charact
 - `status`: `ok`, `parse_error` (output not valid JSON in the D070 schema), `refused`, `truncated` (hit `max_tokens`), `no_passages` (no call made), `other`. Every status except `ok` returns empty text fields, an empty glossary and no citations.
 - `citations` lists the [n] that survive the check in `short_answer` and `papers_say`, in n order. `n` indexes `context_passage_ids`. Glossary `n` is the passage the term was found in, not a citation.
 - `definition_source` is always `background`: definitions are general knowledge, not claims from the papers (D070).
+- `go_deeper`: up to 3 suggestions (D071), the best passage per paper after the context, never from a context paper. For layperson and undergrad, review papers within rank 20 come first. `rank` is the reranked rank. Returned for every status, because it needs no generation.
 - `results` is the reranked top 10 (raw logits). `top_rerank_score` is `null` when nothing was retrieved.
 - Full passage text is never returned, only snippets (D006).
 
@@ -371,3 +377,4 @@ Request `{"question": "...", "level": "layperson"}`: question 1 to 1,000 charact
 | 2026-12-07 | Added `results/analysis-v1.json`, `.md` and `results/charts/` (D068) |
 | 2026-12-07 | Added the `/ask` and `/health` API contract (D069) |
 | 2026-12-07 | `/ask`: `level` added; `answer` replaced by `short_answer`, `papers_say`, `glossary`; `glossary_check` and status `parse_error` added (D070) |
+| 2026-12-07 | Built `processed/papers.jsonl` (adds `review_basis`), added `review_labels.tsv`; `/ask` gains `go_deeper` (D071) |
