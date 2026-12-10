@@ -1,6 +1,8 @@
-"""/ask pipeline (T23 D069, T24 D070, T25 D071): system 6 retrieval, then a level-aware
-answer generated from the top reranked passages only, with citation and glossary checks,
-plus go-deeper suggestions that prefer review papers for beginners.
+"""/ask pipeline (T23 D069, T24 D070, T25 D071, T26 D072): system 6 retrieval, then a
+level-aware answer generated from the top reranked passages only, with citation and glossary
+checks, plus go-deeper suggestions that prefer review papers for beginners. Abstains with
+status not_covered, without a generation call, when the top reranker logit is below the
+calibrated threshold in app/abstain.json or nothing is retrieved.
 
 Retrieval reuses the evaluated classes unchanged: BM25 + dense_ft (Qdrant, exact)
 fused by RRF (top 100), reranked by rr-v1 epoch-1 over the top 50 (D023 to D025).
@@ -23,6 +25,7 @@ SNIPPET_CHARS = 300             # D006: short snippets only
 MAX_QUESTION_CHARS = 1000
 RERANKER_PATH = "models/reranker/rr-v1/epoch-1"
 PAPERS = Path("data/processed/papers.jsonl")
+ABSTAIN_PATH = Path("app/abstain.json")   # D072, written once by app.calibrate_abstain fix
 GO_DEEPER_N = 3
 REVIEW_WINDOW = 20             # D071: reviews may jump ahead only from reranked rank <= 20
 BEGINNER_LEVELS = ("layperson", "undergrad")
@@ -150,6 +153,22 @@ def check_glossary(entries, context_texts, cap=GLOSSARY_MAX):
     return kept, drops
 
 
+def abstains(top_score, threshold):
+    """D072: abstain when nothing was retrieved or the top logit is below the threshold.
+    threshold None (not calibrated yet) abstains only on empty retrieval."""
+    if top_score is None:
+        return True
+    return threshold is not None and top_score < threshold
+
+
+def load_threshold(path=ABSTAIN_PATH):
+    """The calibrated threshold, or None if T26 calibration has not written it yet."""
+    path = Path(path)
+    if not path.exists():
+        return None
+    return float(json.loads(path.read_text(encoding="utf-8"))["threshold"])
+
+
 def load_papers(path=PAPERS):
     """paper_id -> (title, is_review) from papers.jsonl (D071)."""
     out = {}
@@ -224,11 +243,14 @@ class Generator:
 
 
 class AskPipeline:
-    def __init__(self, retriever, generator, passages, papers, context_k=CONTEXT_K):
+    def __init__(self, retriever, generator, passages, papers, context_k=CONTEXT_K,
+                 threshold=None):
         """passages: list indexed by point_id of dicts with passage_id, paper_id,
-        section_title, text. papers: paper_id -> (title, is_review)."""
+        section_title, text. papers: paper_id -> (title, is_review).
+        threshold: D072 abstention threshold on the top logit (None: not calibrated)."""
         self.retriever, self.generator = retriever, generator
         self.passages, self.papers, self.k = passages, papers, context_k
+        self.threshold = threshold
 
     @classmethod
     def load(cls):
@@ -238,7 +260,7 @@ class AskPipeline:
         if missing:
             raise RuntimeError(f"{len(missing)} papers missing from {PAPERS}; rebuild it")
         retriever = Retriever(texts=[p["text"] for p in passages])
-        return cls(retriever, Generator(), passages, papers)
+        return cls(retriever, Generator(), passages, papers, threshold=load_threshold())
 
     def _info(self, point_id):
         p = self.passages[point_id]
@@ -252,18 +274,20 @@ class AskPipeline:
             raise ValueError(level)
         t_start = time.perf_counter()
         ranked, retrieve_ms, rerank_ms = self.retriever.search(question)
-        context_ids = [pid for pid, _ in ranked[:self.k]]
+        top_score = ranked[0][1] if ranked else None
+        abstain = abstains(top_score, self.threshold)
+        context_ids = [] if abstain else [pid for pid, _ in ranked[:self.k]]
         context = [{**self._info(pid), "text": self.passages[pid]["text"]} for pid in context_ids]
 
         t0 = time.perf_counter()
-        if context:
-            raw, stop_reason, served_by = self.generator.generate(question, context, level)
+        if abstain:
+            raw, stop_reason, served_by = "", "not_covered", None
         else:
-            raw, stop_reason, served_by = "", "no_passages", None
+            raw, stop_reason, served_by = self.generator.generate(question, context, level)
         generate_ms = (time.perf_counter() - t0) * 1000
 
         status = {"end_turn": "ok", "refusal": "refused", "max_tokens": "truncated",
-                  "no_passages": "no_passages"}.get(stop_reason, "other")
+                  "not_covered": "not_covered"}.get(stop_reason, "other")
         parsed = parse_answer(raw) if status == "ok" else None
         if status == "ok" and parsed is None:
             status = "parse_error"
@@ -299,11 +323,12 @@ class AskPipeline:
             "go_deeper": [{"rank": r, **self._info(pid), "score": s,
                            "snippet": snippet(self.passages[pid]["text"]),
                            "is_review": self.papers[self.passages[pid]["paper_id"]][1]}
-                          for r, pid, s in go_deeper(
+                          for r, pid, s in ([] if abstain else go_deeper(
                               ranked, self.k, lambda i: self.passages[i]["paper_id"],
-                              lambda i: self.papers[self.passages[i]["paper_id"]][1], level)],
+                              lambda i: self.papers[self.passages[i]["paper_id"]][1], level))],
             "context_passage_ids": [self.passages[i]["passage_id"] for i in context_ids],
-            "top_rerank_score": ranked[0][1] if ranked else None,
+            "top_rerank_score": top_score,
+            "abstain_threshold": self.threshold,
             "results": [{"rank": r, **self._info(pid), "score": s}
                         for r, (pid, s) in enumerate(ranked[:SHOW_TOP], 1)],
             "timings_ms": {"retrieve": round(retrieve_ms, 1), "rerank": round(rerank_ms, 1),

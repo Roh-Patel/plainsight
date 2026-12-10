@@ -1,0 +1,38 @@
+{
+ "experiment": "abstention-eval-v1",
+ "decision": "D072",
+ "date": "2026-12-10",
+ "threshold": 4.95703125,
+ "run": "runs/hybrid_ft_embed_rerank_ft.jsonl",
+ "run_sha256": "d308ca40ebeb434f5180dbcfc46f7ce7b429de686331dcf169b85e5240f04da2",
+ "eval_false_abstention": {
+  "kept": {
+   "n": 111,
+   "abstained": 1,
+   "rate": 0.009009009009009009,
+   "ci95": [
+    0.0015920854870672164,
+    0.04927333263527303
+   ]
+  }
+ },
+ "eval_excluded_abstention": {
+  "excluded": {
+   "n": 22,
+   "abstained": 1,
+   "rate": 0.045454545454545456,
+   "ci95": [
+    0.00806942762126385,
+    0.21798045838657332
+   ]
+  }
+ },
+ "abstained_qids": {
+  "kept": [
+   "eval-0027"
+  ],
+  "excluded": [
+   "eval-0041"
+  ]
+ }
+}

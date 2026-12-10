@@ -79,7 +79,7 @@ plainsight/
 
 ## Current status
 
-2026-12-08. T01 to T25 done. Ablation (D067, 111 questions): nDCG@10 0.607 (hybrid_base_rerank_base) to 0.657 (hybrid_ft_embed_rerank_ft), +0.050, Holm p 0.024. Vocabulary gap (D068): the gain is +0.118 on low-overlap questions and +0.021 on high (Holm p 0.024), with a gold-count confound. T23: /ask API runs system 6 and answers with claude-sonnet-5-5 from the top 5 passages (D069). T24: level selector, structured short answer, papers-say and glossary with checks; format pilot 12/12 parsed (D070). T25: papers.jsonl with a review flag (60 of 3,008: 40 from arXiv comments, 20 hand-labelled), go-deeper returns 3 passages from new papers with reviews first for beginners (D071). Next: T26.
+2026-12-10. T01 to T26 done. Ablation (D067, 111 questions): nDCG@10 0.607 (hybrid_base_rerank_base) to 0.657 (hybrid_ft_embed_rerank_ft), +0.050, Holm p 0.024. Vocabulary gap (D068): the gain is +0.118 on low-overlap questions and +0.021 on high (Holm p 0.024), with a gold-count confound. T23: /ask API runs system 6 and answers with claude-sonnet-5-5 from the top 5 passages (D069). T24: level selector, structured short answer, papers-say and glossary with checks; format pilot 12/12 parsed (D070). T25: papers.jsonl with a review flag (60 of 3,008: 40 from arXiv comments, 20 hand-labelled), go-deeper returns 3 passages from new papers with reviews first for beginners (D071). T26: /ask abstains (`not_covered`, no generation) when the top reranker logit is below 4.957, the 5th percentile over 6,524 val queries; it catches 24/30 unrelated but 4/30 adjacent-astronomy off-topic questions, and wrongly refuses 1 of 111 eval questions (D072). Next: T27.
 
 ## Tasks
 
@@ -117,7 +117,7 @@ Done when: a clean clone runs with one docker-compose command and the models and
 - [x] T23 /ask API (retrieve, rerank, generate from retrieved passages only)
 - [x] T24 Level-aware answer prompt (citations, glossary)
 - [x] T25 Go-deeper suggestions (review-style papers for beginners)
-- [ ] T26 Abstention threshold calibrated on val plus off-topic questions
+- [x] T26 Abstention threshold calibrated on val plus off-topic questions
 - [ ] T27 Frontend
 - [ ] T28 docker-compose, cold start from a fresh clone
 - [ ] T29 Tests and GitHub Actions CI

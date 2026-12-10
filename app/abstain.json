@@ -1,0 +1,8 @@
+{
+ "threshold": 4.95703125,
+ "decision": "D072",
+ "rule": "percentile 5.0 (numpy linear) of top_rerank_score over 6524 kept val queries",
+ "reranker": "models/reranker/rr-v1/epoch-1",
+ "val_scores_sha256": "1973565417592724eeca9a877a8c7c29c1376f23a9315723555a0489609a9452",
+ "date": "2026-12-10"
+}

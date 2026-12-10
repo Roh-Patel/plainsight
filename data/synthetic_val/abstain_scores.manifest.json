@@ -1,0 +1,8 @@
+{
+ "decision": "D072",
+ "n": 6524,
+ "reranker": "models/reranker/rr-v1/epoch-1",
+ "queries_sha256": "f5ffb23ac351e33f487f50fbab221b14e1ba9464ae6373c830e5dd4630db0367",
+ "passages_sha256": "0fa7ebbb856b544f45bc33b826248fbe4587e69af420a972787e81dead69f681",
+ "created": "2026-12-10T14:28:07"
+}

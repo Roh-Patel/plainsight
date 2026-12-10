@@ -1,4 +1,4 @@
-"""T23 to T25 /ask: citation and glossary checks, snippets, prompt, levels, go-deeper and the API, with
+"""T23 to T26 /ask: citation and glossary checks, snippets, prompt, levels, go-deeper, abstention and the API, with
 fake retrieval and LLM (no GPU, Qdrant or API calls)."""
 import json
 from types import SimpleNamespace
@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.pipeline import (LEVEL_PROMPTS, LEVELS, SNIPPET_CHARS, AskPipeline, Generator,
-                          build_user_message, check_citations, check_glossary, go_deeper,
-                          parse_answer, snippet)
+                          abstains, build_user_message, check_citations, check_glossary,
+                          go_deeper, load_threshold, parse_answer, snippet)
 
 PASSAGES = [
     {"passage_id": f"2401.0000{i}::001::000", "paper_id": f"2401.0000{i}",
@@ -129,10 +129,40 @@ def test_ask_statuses():
         make().ask("q", "expert")
 
 
-def test_ask_no_passages_skips_generation():
+def test_ask_no_passages_abstains():
     gen = FakeGenerator()
     out = make(gen, ranked=[]).ask("q")
-    assert out["status"] == "no_passages" and gen.calls == [] and out["top_rerank_score"] is None
+    assert out["status"] == "not_covered" and gen.calls == [] and out["top_rerank_score"] is None
+    assert out["go_deeper"] == [] and out["context_passage_ids"] == []
+
+
+def test_abstains():
+    assert abstains(None, None) and abstains(None, 1.0)
+    assert not abstains(-50.0, None)          # not calibrated: never abstain on score
+    assert abstains(0.99, 1.0) and not abstains(1.0, 1.0) and not abstains(2.0, 1.0)
+
+
+def test_load_threshold(tmp_path):
+    assert load_threshold(tmp_path / "missing.json") is None
+    f = tmp_path / "abstain.json"
+    f.write_text(json.dumps({"threshold": -1.25, "decision": "D072"}), encoding="utf-8")
+    assert load_threshold(f) == -1.25
+
+
+def test_ask_abstains_below_threshold():
+    gen = FakeGenerator()
+    pipe = AskPipeline(FakeRetriever(RANKED), gen, PASSAGES, PAPERS, threshold=5.5)
+    out = pipe.ask("q", "layperson")
+    assert out["status"] == "not_covered" and out["stop_reason"] == "not_covered"
+    assert gen.calls == [] and out["model"] is None
+    assert out["short_answer"] == out["papers_say"] == "" and out["glossary"] == []
+    assert out["citations"] == [] and out["go_deeper"] == [] and out["context_passage_ids"] == []
+    assert out["citation_check"]["no_citations"] is False
+    assert out["top_rerank_score"] == 5.0 and out["abstain_threshold"] == 5.5
+    assert [r["rank"] for r in out["results"]] == list(range(1, 9))   # top 10 still shown
+    ok = AskPipeline(FakeRetriever(RANKED), gen, PASSAGES, PAPERS, threshold=5.0).ask("q")
+    assert ok["status"] == "ok" and len(gen.calls) == 1 and ok["abstain_threshold"] == 5.0
+    assert make().ask("q")["abstain_threshold"] is None
 
 
 def test_generator_request_shape():

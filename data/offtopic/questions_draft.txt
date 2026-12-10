@@ -1,0 +1,66 @@
+# T26 off-topic questions (D072). Write from memory, before any T26 score is read,
+# without looking at system output. One per line: tier | question
+#   unrelated  not astronomy (30)
+#   adjacent   astronomy outside planetary science, e.g. galaxies, cosmology, black holes (30)
+# Check:  python -m app.validate_offtopic data\offtopic\questions_draft.txt
+# Freeze: python -m app.validate_offtopic data\offtopic\questions_draft.txt --final
+unrelated | What is the average lifespan of a shark?
+unrelated | Which player has the all-time goal-scoring record in the Premier League?
+unrelated | What causes chocolate chip cookies to be crunchy or chewy?
+unrelated | What causes coffee to taste bitter?
+unrelated | What awards did 'No Country for Old Men' get?
+unrelated | What was the most used weapon of World War 1?
+unrelated | How many companies had market capitalisations above $1 trillion in 2015?
+unrelated | Where is the oldest tree in the World located?
+unrelated | How many languages are spoken in Papua New Guinea?
+unrelated | What is the most expensive road legal car ever sold?
+unrelated | What is the name of the procedure where the appendix is removed?
+unrelated | What is the name of Katniss Everdeen's sister in the 'The Hunger Games' books?
+unrelated | What programming language is Netflix written in?
+unrelated | What was the last common ancestor of dogs and humans?
+unrelated | Who painted 'Satan Presiding at the Infernal Council'?
+unrelated | How tall was the shortest ever President of the United States?
+unrelated | Which countries does the Euphrates river pass through?
+unrelated | In which city is the Eiffel Tower located?
+unrelated | How many amino acids does the human body produce?
+unrelated | What is the chemical symbol for Tantalum?
+unrelated | Why do sperm whales sleep vertically?
+unrelated | How does an Oxbow lake form?
+unrelated | Which branch of mathematics did Ramanujan contribute to the most?
+unrelated | Who was the inventor of dynamite?
+unrelated | In what year did the Titanic sink?
+unrelated | How is Uranium enriched for use in nuclear reactors?
+unrelated | How many possible chess games are there?
+unrelated | Who was the headmaster immediately before Albus Dumbledore?
+unrelated | Why do egg whites turn white when you cook them?
+unrelated | How do bees make honey?
+adjacent | Can black holes get smaller over time?
+adjacent | What happens if you fall into a black hole?
+adjacent | What is dark matter?
+adjacent | How do scientists know the Universe is expanding?
+adjacent | Does the Universe have a curvature?
+adjacent | How do stars produce energy?
+adjacent | What stops neutron stars from continuing to collapse into black holes?
+adjacent | How many galaxies are in the local group?
+adjacent | What is the most common type of star in the Milky Way?
+adjacent | How large is the largest star ever observed?
+adjacent | How do supermassive black holes form?
+adjacent | Why does the Universe have voids?
+adjacent | How will the Universe end?
+adjacent | Why is there more matter than antimatter in the Universe?
+adjacent | What happened before the Big Bang?
+adjacent | How are supernovae used to measure cosmic distances and expansion?
+adjacent | What happens during a supernova explosion?
+adjacent | What causes solar flares?
+adjacent | How can we learn about black holes if they trap light?
+adjacent | What is the most plausible explanation for dark energy?
+adjacent | Is the Universe spinning?
+adjacent | How do astronomers describe an object's location in space?
+adjacent | What happens after a star burns all of its hydrogen fuel?
+adjacent | What is the difference between a white dwarf and a brown dwarf?
+adjacent | What is a nebula?
+adjacent | What are the different types of galaxies and how do they form?
+adjacent | Why do all galaxies have a black hole in the centre?
+adjacent | What is interstellar dust made of?
+adjacent | What happens when two galaxies collide?
+adjacent | What is the Cosmic Microwave Background Radiation?

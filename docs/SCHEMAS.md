@@ -327,6 +327,24 @@ Written by `eval/ablation.py` (T21, D067); refuses to overwrite. `.md` holds the
 ### results/analysis-v1.json, .md and results/charts/
 Written by `eval/t22_analysis.py` (T22, D068); refuses to overwrite. IDs and numbers only. Top-level keys: `experiment`, `date`, `n_questions`, `excluded`, `n_boot`, `n_perm`, `seed`, `alpha`, `wandb_run`, `refusal_cluster` (`n`, `qids`), `buckets` (`low`/`mid`/`high`: `range`, `n`, `style`, `tag`, `mean_grade2`, `systems`, `comparisons`), `gap_tests` (`headline`, `embedder`: `pair`, `gain_low`, `gain_high`, `low_minus_high`, `spearman_gain_vs_overlap`, `test`), `spearman_overlap_vs_grade2`, `held_out` (`n_both`, `n_test_gold`, `systems.{s}.recall@{k}` with `test_gold`, `train_gold`, `test_minus_train`, `test_gold_all`; `pairs`), `exposure` (`exposed`, `not_exposed`), `per_question` (`qid`, `overlap`, `n_grade2`, `bucket`, `exposed`). Charts: `ndcg_by_system`, `vocab_gap`, `heldout_recall20`, each `.png` and `.svg`.
 
+### data/offtopic/questions_draft.txt and questions.jsonl (T26)
+`questions_draft.txt`: hand-written by the human reviewer (D072), `tier | question`, `#` comments. `questions.jsonl`: written once by `python -m app.validate_offtopic data\offtopic\questions_draft.txt --final`, frozen, LF endings (`-text`), 30 per tier.
+```json
+{"qid": "off-0001", "tier": "unrelated", "question": "..."}
+```
+`tier`: `unrelated` (not astronomy) or `adjacent` (astronomy outside planetary science).
+
+### synthetic_val/abstain_scores.jsonl and data/offtopic/scores.jsonl (T26)
+Written by `app.calibrate_abstain score-val` and `score-offtopic` through the app's `Retriever` (system 6, one query at a time); refuse to overwrite. Each has a `.manifest.json` (decision, n, reranker, input and passages SHA-256, created). `--limit N` smoke files go to `scratch_synth	26_smoke\`.
+```json
+{"qid": "val-000001", "voice": "layperson", "top_score": 7.41, "top_passage_id": "..."}
+{"qid": "off-0001", "tier": "unrelated", "top_score": -9.8, "top_passage_id": "..."}
+```
+`top_score` and `top_passage_id` are `null` when nothing was retrieved.
+
+### results/abstention-v1.json, .md and abstention-eval-v1.json, .md (T26)
+Written by `app.calibrate_abstain report` and `eval-check` (D072); refuse to overwrite. Each rate is `{n, abstained, rate, ci95}` (Wilson). `abstention-v1`: `threshold`, `val_false_abstention` (`all` and per voice), `offtopic_abstention` (`all` and per tier), `auroc_val_vs_offtopic`, `quantiles` (`q00` to `q100`, `n_none`), `inputs`. `abstention-eval-v1`: `threshold`, `run`, `run_sha256`, `eval_false_abstention.kept` (111), `eval_excluded_abstention.excluded` (22), `abstained_qids`.
+
 ## App API (T23)
 
 ### POST /ask
@@ -340,16 +358,23 @@ Request `{"question": "...", "level": "layperson"}`: question 1 to 1,000 charact
  "citation_check": {"removed_out_of_range": 0, "no_citations": false},
  "glossary_check": {"dropped_bad_n": 0, "dropped_term_not_in_passage": 0, "dropped_over_cap": 0},
  "go_deeper": [{"rank": 8, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "...", "score": 3.1, "snippet": "<= 300 chars", "is_review": true}],
- "context_passage_ids": ["... 5 ids, [1] first"], "top_rerank_score": 10.84,
+ "context_passage_ids": ["... 5 ids, [1] first"], "top_rerank_score": 10.84, "abstain_threshold": 1.23,
  "results": [{"rank": 1, "passage_id": "...", "paper_id": "...", "title": "...", "section_title": "...", "url": "...", "score": 10.84}],
  "timings_ms": {"retrieve": 0.0, "rerank": 0.0, "generate": 0.0, "total": 0.0}}
 ```
-- `status`: `ok`, `parse_error` (output not valid JSON in the D070 schema), `refused`, `truncated` (hit `max_tokens`), `no_passages` (no call made), `other`. Every status except `ok` returns empty text fields, an empty glossary and no citations.
+- `status`: `ok`, `parse_error` (output not valid JSON in the D070 schema), `refused`, `truncated` (hit `max_tokens`), `not_covered` (D072: top logit below `abstain_threshold`, or nothing retrieved; no call made, `stop_reason` `not_covered`, `model` null, `context_passage_ids` empty), `other`. Every status except `ok` returns empty text fields, an empty glossary and no citations.
+- `abstain_threshold` is the D072 threshold from `app/abstain.json`, or `null` before calibration (then only empty retrieval abstains).
 - `citations` lists the [n] that survive the check in `short_answer` and `papers_say`, in n order. `n` indexes `context_passage_ids`. Glossary `n` is the passage the term was found in, not a citation.
 - `definition_source` is always `background`: definitions are general knowledge, not claims from the papers (D070).
-- `go_deeper`: up to 3 suggestions (D071), the best passage per paper after the context, never from a context paper. For layperson and undergrad, review papers within rank 20 come first. `rank` is the reranked rank. Returned for every status, because it needs no generation.
+- `go_deeper`: up to 3 suggestions (D071), the best passage per paper after the context, never from a context paper. For layperson and undergrad, review papers within rank 20 come first. `rank` is the reranked rank. Returned for every status except `not_covered`, which returns an empty list.
 - `results` is the reranked top 10 (raw logits). `top_rerank_score` is `null` when nothing was retrieved.
 - Full passage text is never returned, only snippets (D006).
+
+### app/abstain.json (T26)
+Written once by `python -m app.calibrate_abstain fix` (D072), tracked, never overwritten. Read by `AskPipeline.load`.
+```json
+{"threshold": 1.23, "decision": "D072", "rule": "percentile 5.0 (numpy linear) of top_rerank_score over 6524 kept val queries", "reranker": "models/reranker/rr-v1/epoch-1", "val_scores_sha256": "...", "date": "2026-12-08"}
+```
 
 ### GET /health
 `{"status": "ok"}` once the models are loaded.
@@ -378,3 +403,4 @@ Request `{"question": "...", "level": "layperson"}`: question 1 to 1,000 charact
 | 2026-12-07 | Added the `/ask` and `/health` API contract (D069) |
 | 2026-12-07 | `/ask`: `level` added; `answer` replaced by `short_answer`, `papers_say`, `glossary`; `glossary_check` and status `parse_error` added (D070) |
 | 2026-12-07 | Built `processed/papers.jsonl` (adds `review_basis`), added `review_labels.tsv`; `/ask` gains `go_deeper` (D071) |
+| 2026-12-08 | `/ask`: status `no_passages` replaced by `not_covered` (also below the threshold), `abstain_threshold` added, no `go_deeper` when abstaining; added `app/abstain.json`, `data/offtopic/`, abstention score and results files (D072) |
