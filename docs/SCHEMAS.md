@@ -376,6 +376,9 @@ Written once by `python -m app.calibrate_abstain fix` (D072), tracked, never ove
 {"threshold": 1.23, "decision": "D072", "rule": "percentile 5.0 (numpy linear) of top_rerank_score over 6524 kept val queries", "reranker": "models/reranker/rr-v1/epoch-1", "val_scores_sha256": "...", "date": "2026-12-08"}
 ```
 
+### GET / and POST /ui/ask (T27)
+`GET /` is the learning page (`app/templates/index.html`, D073); `/static/` serves `htmx.min.js` (2.0.11, vendored) and `style.css`. `POST /ui/ask` takes a URL-encoded form (`question`, `level`), runs the same `AskPipeline.ask` as `/ask` and returns an HTML fragment (`result.html`), not JSON. Validation failures (empty, over 1,000 characters, unknown level, body not UTF-8) return 422 with a message fragment; models not loaded 503; a pipeline exception 500 with a generic message (logged, never shown). All text is escaped; `[n]` links to `#src-n` only for surviving citations.
+
 ### GET /health
 `{"status": "ok"}` once the models are loaded.
 
@@ -404,3 +407,4 @@ Written once by `python -m app.calibrate_abstain fix` (D072), tracked, never ove
 | 2026-12-07 | `/ask`: `level` added; `answer` replaced by `short_answer`, `papers_say`, `glossary`; `glossary_check` and status `parse_error` added (D070) |
 | 2026-12-07 | Built `processed/papers.jsonl` (adds `review_basis`), added `review_labels.tsv`; `/ask` gains `go_deeper` (D071) |
 | 2026-12-08 | `/ask`: status `no_passages` replaced by `not_covered` (also below the threshold), `abstain_threshold` added, no `go_deeper` when abstaining; added `app/abstain.json`, `data/offtopic/`, abstention score and results files (D072) |
+| 2026-12-10 | Added `GET /`, `/static/` and the HTML fragment endpoint `POST /ui/ask`; `/ask` JSON unchanged (D073) |

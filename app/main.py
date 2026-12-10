@@ -1,6 +1,8 @@
-"""FastAPI app (T23 D069, T24 D070). Run from the repo root:
+"""FastAPI app (T23 D069, T24 D070, T27 D073). Run from the repo root:
 
     python -m app.main            serves on 127.0.0.1:8000 (needs Qdrant, the GPU and .env)
+
+GET / is the learning page (app/ui.py); it posts to /ui/ask, which returns an HTML fragment.
 
 POST /ask {"question": "...", "level": "layperson|undergrad|grad"} returns the short answer,
 what the papers say, a glossary, the citations and the reranked top 10.
@@ -10,6 +12,7 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.pipeline import DEFAULT_LEVEL, MAX_QUESTION_CHARS
@@ -44,6 +47,9 @@ def create_app(pipeline=None):
             raise HTTPException(422, "question is empty")
         return app.state.pipeline.ask(q, req.level)
 
+    from app.ui import STATIC_DIR, build_router
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.include_router(build_router(lambda: app.state.pipeline))
     return app
 
 

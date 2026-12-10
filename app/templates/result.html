@@ -1,0 +1,52 @@
+{% if status == "ok" %}
+<article class="answer">
+  <p class="meta">Explained for: {{ level_label }}</p>
+  <h2>Short answer</h2>
+  <p class="short">{{ short_answer }}</p>
+  {% if no_citations %}<p class="notice">This answer cites no sources, so treat it with extra care.</p>{% endif %}
+
+  {% if papers_say %}
+  <h2>What the papers say</h2>
+  {% for para in papers_say %}<p>{{ para }}</p>{% endfor %}
+  {% endif %}
+
+  {% if citations %}
+  <h2>Sources</h2>
+  <ol class="sources">
+    {% for c in citations %}
+    <li id="src-{{ c.n }}" value="{{ c.n }}">
+      <a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.title }}</a>{% if c.section_title %} <span class="section">&middot; {{ c.section_title }}</span>{% endif %}
+      <blockquote>{{ c.snippet }}</blockquote>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {% if glossary %}
+  <h2>Glossary</h2>
+  <p class="note">General definitions, not from the papers.</p>
+  <dl class="glossary">
+    {% for g in glossary %}<dt>{{ g.term }}</dt><dd>{{ g.definition }}</dd>{% endfor %}
+  </dl>
+  {% endif %}
+
+  {% if go_deeper %}
+  <h2>Go deeper</h2>
+  <ul class="deeper">
+    {% for d in go_deeper %}
+    <li>
+      <a href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ d.title }}</a>{% if d.is_review %} <span class="badge">review</span>{% endif %}{% if d.section_title %} <span class="section">&middot; {{ d.section_title }}</span>{% endif %}
+      <blockquote>{{ d.snippet }}</blockquote>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</article>
+{% elif status == "not_covered" %}
+<div class="message info">
+  <p><strong>The papers in this collection don't seem to cover this.</strong></p>
+  <p>Plainsight only knows about recent exoplanet and planetary-science research. Try rephrasing, or ask about planets, moons, planet formation or how planets are found.</p>
+</div>
+{% else %}
+<div class="message error"><p>{{ error_text or "Something went wrong. Please try again." }}</p></div>
+{% endif %}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plainsight: ask the exoplanet papers</title>
+<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":".*","swap":true}]}'>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>Plainsight</h1>
+  <p class="tagline">Ask a question about exoplanets or planetary science. Answers are written from recent research papers, with every claim linked to its source.</p>
+</header>
+
+<main>
+  <form id="ask-form" hx-post="/ui/ask" hx-target="#result" hx-swap="innerHTML"
+        hx-indicator="#loading" hx-disabled-elt="find button">
+    <label for="question">Your question</label>
+    <textarea id="question" name="question" rows="3" required maxlength="{{ max_chars }}"
+              placeholder="For example: why do some planets orbit so close to their star?"></textarea>
+
+    <fieldset class="levels">
+      <legend>Explain it for</legend>
+      {% for value, label in levels %}
+      <label><input type="radio" name="level" value="{{ value }}"{% if value == default_level %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+
+    <button type="submit">Ask</button>
+    <span id="loading" class="htmx-indicator" role="status">Searching the papers and writing an answer&hellip;</span>
+  </form>
+
+  <section id="result" aria-live="polite"></section>
+</main>
+
+<footer>
+  <p>Plainsight searches about 3,000 arXiv papers in Earth and Planetary Astrophysics (astro-ph.EP) from 2024 onward, using a fine-tuned retriever and reranker. Answers are written by Claude Sonnet 5.5 from the retrieved passages only, and can still be wrong: check the sources.</p>
+  <p>Only short snippets are shown. Follow the arXiv links to read the papers.</p>
+</footer>
+</body>
+</html>
