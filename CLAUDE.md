@@ -26,7 +26,7 @@ Operating instructions for Claude Code and similar tools. The project record its
 
 - Windows 11, Python 3.11.1 in `.venv` (`.venv/Scripts/python.exe`), RTX 5070 12 GB. Run everything from the repo root as modules: `python -m pkg.module`.
 - Commands given to the user to run themselves use **cmd syntax** (e.g. `models\reranker\...`, `set VAR=...`). Claude's own shell tools are bash/PowerShell; that is fine for Claude's own use.
-- Tests: `.venv/Scripts/python.exe -m pytest tests -q` (121 pass as of 2026-12-10).
+- Tests: `.venv/Scripts/python.exe -m pytest tests -q` (129 pass as of 2026-12-11).
 - Qdrant 1.20.0 runs in Docker as container `qdrant` on 127.0.0.1:6333. `ranx` is only in `.venv-xcheck`.
 - W&B project `plainsight`. Secrets in `.env` (never read aloud or commit).
 
@@ -42,6 +42,7 @@ Operating instructions for Claude Code and similar tools. The project record its
 - sentence-transformers: `batch_sampler` must be NO_DUPLICATES explicitly, `dataloader_drop_last` defaults to False, two datasets must be passed as a DatasetDict.
 - `rr_dev_eval` prints nothing for 30 to 40 min. The "identical draw in epochs 0 and 1" line from `train.rr_groups` is mis-defined; never quote it.
 - Anthropic API: reasoning tokens count against `max_tokens` and the thinking block comes back empty, so a small cap gives empty or truncated text.
+- `python -m ingest.rebuild` (compose `setup`) is for fresh clones only. It refuses to run here, and must stay that way: it would rewrite `passages.jsonl`.
 - Windows: `open()` needs `encoding='utf-8'`. Inspect UTF-8 with Python, not `findstr`. Pass negative args as `--t=-6`, not `--t -6`. Excel strips leading zeros from IDs in label TSVs (use `zfill`).
 
 ## Keeping the docs current

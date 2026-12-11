@@ -1,6 +1,6 @@
 # Plainsight: data schemas
 
-Contract between components. Implemented through T25 unless marked (planned). When code diverges from a schema, update this file the same day.
+Contract between components. Implemented through T28 unless marked (planned). When code diverges from a schema, update this file the same day.
 
 ## Conventions
 
@@ -16,11 +16,13 @@ Contract between components. Implemented through T25 unless marked (planned). Wh
 
 ```
 data/
+  corpus/html_manifest.tsv  corpus/metadata.jsonl   (tracked, T28)
   raw/html/{paper_id}.html
   raw/fetch_log.jsonl
   processed/
     candidates.jsonl  parsed.jsonl  passages.jsonl  splits.json
     papers.jsonl  review_labels.tsv (tracked)
+    rebuild_state.json  rebuild_report.json   (fresh-clone setup only, T28)
     parse_log.jsonl  chunk_drops.jsonl   audit logs, not contracts
     index/dense_base.npy|.manifest.json   dense_ft.npy|.manifest.json
     index/bm25/   index/qdrant_{collection}.manifest.json
@@ -39,9 +41,22 @@ runs/{system}.jsonl
 results/{experiment}.json|.md  results/per_query/{system}.jsonl  results/charts/
 models/embedder/{tag}/checkpoint-{step}/ and final/   (gitignored)
 models/reranker/{tag}/epoch-{n}/                      (gitignored)
+release/models.lock.json  release/cards/              (tracked, T28)
 ```
 
 ## Ingestion
+
+### corpus/html_manifest.tsv (T28)
+Tab-separated, tracked, one row per fetched paper (3,009), sorted by `paper_id`. Header `paper_id	version	html_sha256	html_bytes	parsed_sha256	passages_sha256`. `version` is the arXiv version that was fetched (from the `{paper_id}v{n}` marker in the HTML). `parsed_sha256` is the SHA-256 of the paper's raw line in `parsed.jsonl` and `passages_sha256` of its raw lines in `passages.jsonl`, concatenated in file order with newlines included. Both are empty for the one paper with no passages. Written once by `python -m ingest.corpus_manifest write` (refuses to overwrite); `check` compares the local files. HTML bytes are reported but not required to match on a rebuild (D074 amendment). IDs and hashes only, no text (D006).
+
+### corpus/metadata.jsonl (T28)
+Tracked, one row per paper in the manifest, from the 2026-10-18 arXiv snapshot (CC0). Replaces `candidates.jsonl` and the snapshot as the metadata source for `ingest/build_papers.py`.
+```json
+{"paper_id": "2401.01234", "title": "...", "authors": ["..."], "published": "2024-01-03", "arxiv_categories": ["astro-ph.EP"], "abstract": "...", "comments": "... or null"}
+```
+
+### processed/rebuild_state.json and rebuild_report.json (T28)
+Written by `python -m ingest.rebuild` (the compose `setup` service) in a fresh clone only. State: `{step: "done", ..., "seconds": {step: s}}` for steps models, candidates, fetch, parse, chunk, papers, compare, dense, bm25, qdrant; a rerun skips done steps. The job refuses to start when `passages.jsonl` or `papers.jsonl` exists without a state file. Report: `date`, `passages_matches_evaluated`, `papers_matches_evaluated`, `papers`, and `{count, ids}` for `html_missing`, `html_differs`, `parsed_differs`, `passages_differs`, `extra_parsed`, `extra_passages`.
 
 ### raw/fetch_log.jsonl
 Append-only, one row per fetch attempt. The last row per paper wins. `http` is an integer for ok, no_html and bad_html, and a string for error rows (e.g. "http 503", "ReadTimeout", "reopen").
@@ -380,7 +395,15 @@ Written once by `python -m app.calibrate_abstain fix` (D072), tracked, never ove
 `GET /` is the learning page (`app/templates/index.html`, D073); `/static/` serves `htmx.min.js` (2.0.11, vendored) and `style.css`. `POST /ui/ask` takes a URL-encoded form (`question`, `level`), runs the same `AskPipeline.ask` as `/ask` and returns an HTML fragment (`result.html`), not JSON. Validation failures (empty, over 1,000 characters, unknown level, body not UTF-8) return 422 with a message fragment; models not loaded 503; a pipeline exception 500 with a generic message (logged, never shown). All text is escaped; `[n]` links to `#src-n` only for surviving citations.
 
 ### GET /health
-`{"status": "ok"}` once the models are loaded.
+`{"status": "ok", "corpus": "evaluated"}` once the models are loaded and the startup warm-up (one retrieve and rerank, no LLM call) has run. `corpus` is `evaluated` when `passages.jsonl` has the evaluated SHA-256 (D074), `differs` otherwise, and `unknown` when a pipeline is injected (tests).
+
+## Release (T28)
+
+### release/models.lock.json
+Written once by `python -m release.publish_models upload` (D075), tracked, refuses to overwrite. Read by `ingest.rebuild` (download at the pinned revision, check every hash) and by `publish_models verify`.
+```json
+{"decision": "D075", "models": {"embedder": {"repo_id": "Tentomushi/plainsight-embedder-v1", "revision": "<commit>", "local_dir": "models/embedder/emb-v1/checkpoint-810", "files": {"config.json": "<sha256>"}}, "reranker": {"...": "..."}}}
+```
 
 ## Audit logs (not contracts)
 
@@ -408,3 +431,4 @@ Written once by `python -m app.calibrate_abstain fix` (D072), tracked, never ove
 | 2026-12-07 | Built `processed/papers.jsonl` (adds `review_basis`), added `review_labels.tsv`; `/ask` gains `go_deeper` (D071) |
 | 2026-12-08 | `/ask`: status `no_passages` replaced by `not_covered` (also below the threshold), `abstain_threshold` added, no `go_deeper` when abstaining; added `app/abstain.json`, `data/offtopic/`, abstention score and results files (D072) |
 | 2026-12-10 | Added `GET /`, `/static/` and the HTML fragment endpoint `POST /ui/ask`; `/ask` JSON unchanged (D073) |
+| 2026-12-11 | `/health` gains `corpus`; added tracked `data/corpus/html_manifest.tsv` and `metadata.jsonl` (`build_papers` now reads metadata from it), `release/models.lock.json`, and the setup's `rebuild_state.json` and `rebuild_report.json` (D074, D075) |
