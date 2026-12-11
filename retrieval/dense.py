@@ -1,14 +1,17 @@
 """Dense searcher (systems 2, 3, 5). Backends: 'numpy' (GPU matmul, bulk mining)
 and 'qdrant' (exact search, eval and app). Both take the same fp32 query vector."""
+import os
+
 import numpy as np
 import torch
 from qdrant_client import QdrantClient, models
 
 from ingest.dense import load_model
+from retrieval.device import device
 from retrieval.common import INDEX_DIR, IndexMismatch, check_manifest
 from retrieval.hits import order_hits
 
-QDRANT_URL = "http://127.0.0.1:6333"
+QDRANT_URL = os.environ.get("QDRANT_URL", "http://127.0.0.1:6333")
 
 
 class DenseSearcher:
@@ -23,7 +26,7 @@ class DenseSearcher:
             emb = np.load(INDEX_DIR / f"{emb_name}.npy")
             if emb.shape[0] != self.manifest["passages_lines"]:
                 raise IndexMismatch(f"{emb_name}.npy has {emb.shape[0]} rows")
-            mat = torch.from_numpy(emb).to("cuda", dtype=torch.float32)
+            mat = torch.from_numpy(emb).to(device(), dtype=torch.float32)
             self.mat = mat / mat.norm(dim=1, keepdim=True)
         else:
             self.collection = f"passages_{emb_name}"
@@ -46,7 +49,7 @@ class DenseSearcher:
         for i in range(0, len(queries), batch_size):
             qv = self.encode(queries[i:i + batch_size], batch_size)
             if self.backend == "numpy":
-                scores = torch.from_numpy(qv).to("cuda") @ self.mat.T
+                scores = torch.from_numpy(qv).to(device()) @ self.mat.T
                 top = torch.topk(scores, k, dim=1)
                 vals, ids = top.values.cpu().numpy(), top.indices.cpu().numpy()
                 for v, ix in zip(vals, ids):

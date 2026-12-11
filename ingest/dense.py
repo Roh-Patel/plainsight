@@ -26,8 +26,10 @@ def load_passages():
 
 
 def load_model(name):
-    model = SentenceTransformer(name, device="cuda")
-    model.half()
+    from retrieval.device import device, use_fp16
+    model = SentenceTransformer(name, device=device())
+    if use_fp16():
+        model.half()
     model.max_seq_length = 512
     return model
 

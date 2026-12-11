@@ -1,6 +1,9 @@
 """FastAPI app (T23 D069, T24 D070, T27 D073). Run from the repo root:
 
-    python -m app.main            serves on 127.0.0.1:8000 (needs Qdrant, the GPU and .env)
+    python -m app.main            serves on 127.0.0.1:8000 (needs Qdrant, the models and .env)
+
+PLAINSIGHT_HOST sets the bind address (the Docker image uses 0.0.0.0; compose publishes the port
+on 127.0.0.1 only, D074). QDRANT_URL and PLAINSIGHT_DEVICE are read by the retrieval code.
 
 GET / is the learning page (app/ui.py); it posts to /ui/ask, which returns an HTML fragment.
 
@@ -8,6 +11,7 @@ POST /ask {"question": "...", "level": "layperson|undergrad|grad"} returns the s
 what the papers say, a glossary, the citations and the reranked top 10.
 GET /health reports whether the models are loaded.
 """
+import os
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -30,7 +34,10 @@ def create_app(pipeline=None):
     async def lifespan(app):
         if app.state.pipeline is None:
             from app.pipeline import AskPipeline
-            app.state.pipeline = AskPipeline.load()
+            pipeline = AskPipeline.load()
+            retrieve_ms, rerank_ms = pipeline.warm_up()
+            print(f"warm-up: retrieve {retrieve_ms:.0f} ms, rerank {rerank_ms:.0f} ms", flush=True)
+            app.state.pipeline = pipeline
         yield
 
     app = FastAPI(title="Plainsight", lifespan=lifespan)
@@ -38,7 +45,10 @@ def create_app(pipeline=None):
 
     @app.get("/health")
     def health():
-        return {"status": "ok" if app.state.pipeline is not None else "loading"}
+        p = app.state.pipeline
+        if p is None:
+            return {"status": "loading"}
+        return {"status": "ok", "corpus": getattr(p, "corpus", "unknown")}
 
     @app.post("/ask")
     def ask(req: AskRequest):  # sync: runs in the threadpool, GPU work is locked inside
@@ -55,4 +65,4 @@ def create_app(pipeline=None):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(create_app(), host="127.0.0.1", port=8000)
+    uvicorn.run(create_app(), host=os.environ.get("PLAINSIGHT_HOST", "127.0.0.1"), port=8000)

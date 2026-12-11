@@ -1,0 +1,65 @@
+# Plainsight (T28, D074). From a fresh clone:
+#   1. copy .env.example to .env and add ANTHROPIC_API_KEY
+#   2. docker compose --profile setup run --rm setup     (one-off rebuild, about 2.5 h, resumable)
+#   3. docker compose up -d                              (then open http://127.0.0.1:8000)
+# No GPU: add -f docker-compose.yml -f docker-compose.cpu.yml to each command.
+name: plainsight
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    ports:
+      - "127.0.0.1:${QDRANT_HOST_PORT:-6333}:6333"   # D021: localhost only
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: plainsight:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"             # localhost only
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      - qdrant
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  setup:
+    profiles: [setup]
+    image: plainsight:latest
+    build: .
+    command: ["python", "-m", "ingest.rebuild"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      - qdrant
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  qdrant_data:

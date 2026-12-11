@@ -191,7 +191,7 @@ def test_generator_request_shape():
 def test_api():
     gen = FakeGenerator()
     client = TestClient(create_app(make(gen)))
-    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health").json() == {"status": "ok", "corpus": "unknown"}
     r = client.post("/ask", json={"question": "  why   hot jupiters? "})
     assert r.status_code == 200 and r.json()["question"] == "why hot jupiters?"
     assert r.json()["level"] == "layperson"

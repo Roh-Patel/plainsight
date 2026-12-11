@@ -5,7 +5,8 @@
     python -m ingest.build_papers write     build papers.jsonl (refuses unlabelled abstract matches)
     python -m ingest.build_papers check     rebuild in memory and compare with papers.jsonl
 
-Reads candidates.jsonl, passages.jsonl (read only) and the arXiv snapshot (for comments).
+Reads passages.jsonl (read only) and data/corpus/metadata.jsonl (candidate fields plus arXiv comments,
+T28, D074; built from candidates.jsonl and the arXiv snapshot by ingest.corpus_manifest).
 """
 import csv
 import json
@@ -14,10 +15,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from ingest.select_candidates import SNAPSHOT
+from ingest.corpus_manifest import read_metadata
 from retrieval.common import load_passages
 
-CANDIDATES = Path("data/processed/candidates.jsonl")
 OUT = Path("data/processed/papers.jsonl")
 LABELS = Path("data/processed/review_labels.tsv")
 SHEET = Path("scratch_runs/review_check.tsv")
@@ -48,19 +48,10 @@ def review_basis(comments, abstract):
 
 def load_inputs():
     n_pass = Counter(r["paper_id"] for r in load_passages(("paper_id",)))
-    cands = {}
-    with open(CANDIDATES, encoding="utf-8") as f:
-        for line in f:
-            r = json.loads(line)
-            if r["paper_id"] in n_pass:
-                cands[r["paper_id"]] = r
-    comments = {}
-    with SNAPSHOT.open(encoding="utf-8") as f:
-        for line in f:
-            r = json.loads(line)
-            if r["id"] in n_pass:
-                comments[r["id"]] = r.get("comments") or ""
-    missing = set(n_pass) - set(cands) | set(n_pass) - set(comments)
+    meta = read_metadata()
+    cands = {p: r for p, r in meta.items() if p in n_pass}
+    comments = {p: r["comments"] for p, r in cands.items()}
+    missing = set(n_pass) - set(cands)
     if missing:
         sys.exit(f"{len(missing)} papers with passages lack metadata, e.g. {sorted(missing)[:3]}")
     return n_pass, cands, comments

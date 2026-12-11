@@ -1,11 +1,11 @@
-import argparse, json, time
+import argparse, json, os, time
 
 import numpy as np
 from qdrant_client import QdrantClient, models
 
 from ingest.dense import PASSAGES, load_passages, paths, sha256
 
-URL = "http://localhost:6333"
+URL = os.environ.get("QDRANT_URL", "http://localhost:6333")
 
 
 def client():

@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from retrieval.common import load_passages
+from retrieval.common import fingerprint, load_passages
 
 GEN_MODEL = "claude-sonnet-5-5"
 GEN_MAX_TOKENS = 16000          # reasoning tokens count against max_tokens
@@ -27,6 +27,9 @@ RERANKER_PATH = "models/reranker/rr-v1/epoch-1"
 PAPERS = Path("data/processed/papers.jsonl")
 ABSTAIN_PATH = Path("app/abstain.json")   # D072, written once by app.calibrate_abstain fix
 GO_DEEPER_N = 3
+# D074: passages.jsonl of the evaluated system. A rebuilt corpus that differs is reported by /health.
+EVALUATED_PASSAGES_SHA256 = "0fa7ebbb856b544f45bc33b826248fbe4587e69af420a972787e81dead69f681"
+WARM_UP_QUESTION = "How do astronomers detect planets around other stars?"
 REVIEW_WINDOW = 20             # D071: reviews may jump ahead only from reranked rank <= 20
 BEGINNER_LEVELS = ("layperson", "undergrad")
 
@@ -244,13 +247,14 @@ class Generator:
 
 class AskPipeline:
     def __init__(self, retriever, generator, passages, papers, context_k=CONTEXT_K,
-                 threshold=None):
+                 threshold=None, corpus="unknown"):
         """passages: list indexed by point_id of dicts with passage_id, paper_id,
         section_title, text. papers: paper_id -> (title, is_review).
         threshold: D072 abstention threshold on the top logit (None: not calibrated)."""
         self.retriever, self.generator = retriever, generator
         self.passages, self.papers, self.k = passages, papers, context_k
         self.threshold = threshold
+        self.corpus = corpus  # "evaluated", "differs" or "unknown" (D074)
 
     @classmethod
     def load(cls):
@@ -260,7 +264,17 @@ class AskPipeline:
         if missing:
             raise RuntimeError(f"{len(missing)} papers missing from {PAPERS}; rebuild it")
         retriever = Retriever(texts=[p["text"] for p in passages])
-        return cls(retriever, Generator(), passages, papers, threshold=load_threshold())
+        corpus = "evaluated" if fingerprint()[1] == EVALUATED_PASSAGES_SHA256 else "differs"
+        if corpus == "differs":
+            print("WARNING: passages.jsonl differs from the evaluated corpus (D074); "
+                  "see data/processed/rebuild_report.json", flush=True)
+        return cls(retriever, Generator(), passages, papers, threshold=load_threshold(),
+                   corpus=corpus)
+
+    def warm_up(self):
+        """One retrieval and rerank, no LLM call (D074), so the first user request is not cold."""
+        _, retrieve_ms, rerank_ms = self.retriever.search(WARM_UP_QUESTION)
+        return retrieve_ms, rerank_ms
 
     def _info(self, point_id):
         p = self.passages[point_id]

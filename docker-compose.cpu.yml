@@ -1,0 +1,12 @@
+# CPU-only override (D074): docker compose -f docker-compose.yml -f docker-compose.cpu.yml ...
+# Models run in fp32 on the CPU, so scores can differ slightly from the evaluated (GPU, fp16) system.
+# Setup embedding of 116k passages takes hours on a CPU.
+services:
+  app:
+    deploy: !reset {}
+    environment:
+      PLAINSIGHT_DEVICE: cpu
+  setup:
+    deploy: !reset {}
+    environment:
+      PLAINSIGHT_DEVICE: cpu

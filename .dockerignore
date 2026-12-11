@@ -1,0 +1,7 @@
+*
+!app/
+!ingest/
+!retrieval/
+!release/
+!requirements.txt
+**/__pycache__

@@ -4,6 +4,7 @@ import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from retrieval.common import load_passages
+from retrieval.device import device, use_fp16
 from retrieval.hits import order_by_score_stable
 
 RERANK_MODEL = "BAAI/bge-reranker-base"
@@ -14,8 +15,8 @@ QUERY_MAX_TOKENS = 128
 class Reranker:
     def __init__(self, model_name=RERANK_MODEL, texts=None, batch_size=32):
         self.tok = AutoTokenizer.from_pretrained(model_name)
-        self.model = (AutoModelForSequenceClassification.from_pretrained(model_name)
-                      .half().to("cuda").eval())
+        model = AutoModelForSequenceClassification.from_pretrained(model_name)
+        self.model = (model.half() if use_fp16() else model).to(device()).eval()
         self.texts = texts if texts is not None else [r["text"] for r in load_passages(("text",))]
         self.batch_size = batch_size
         self.stats = {"pairs": 0, "passage_truncated": 0, "query_truncated": 0}
@@ -41,7 +42,7 @@ class Reranker:
             idx = order[s:s + bs]
             enc = self.tok([queries[i] for i in idx], [passages[i] for i in idx],
                            truncation="only_second", max_length=MAX_LEN,
-                           padding=True, return_tensors="pt").to("cuda")
+                           padding=True, return_tensors="pt").to(device())
             with torch.inference_mode():
                 logits = self.model(**enc).logits[:, 0].float().cpu().tolist()
             for i, v in zip(idx, logits):

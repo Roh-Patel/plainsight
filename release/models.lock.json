@@ -1,0 +1,32 @@
+{
+  "decision": "D075",
+  "models": {
+    "embedder": {
+      "repo_id": "Tentomushi/plainsight-embedder-v1",
+      "revision": "e2c503fa4d782ab0f1ff0758daf3899810b89a04",
+      "local_dir": "models/embedder/emb-v1/checkpoint-810",
+      "files": {
+        "config.json": "17a83277ff07016829eee8a81b35a98f8a0874a2c2fff20132dc80724b139afa",
+        "config_sentence_transformers.json": "26e7c8030791e2b375071a8ea73769afea30607ccdf2c0f7654bbd28647672b6",
+        "modules.json": "5861cc45c276c15a212ad0a21a5a8664bb8ee0f70b1857d92a7f3e94df0f5d0e",
+        "sentence_bert_config.json": "5fee3fcdc4a727fad422f0fed0c867b0921eefa9051de221521956ed42eb4c19",
+        "model.safetensors": "2b4c4015e0e7ec5f9aacdc7168a3fc424116642f6692d503f62215779d6894c3",
+        "tokenizer.json": "de2a1b8d1aee816739bc3ca0125a473a080bf05311c640f63bc22099527b1c6b",
+        "tokenizer_config.json": "101aeeb501e32e26fe79b342409f6a74d7e366862b41ac979bfb650303b3120a",
+        "1_Pooling/config.json": "c6f947bd3ddcb54c7eed87a7ec5b0ad3643dbec72165b2f738e55b6d60ab4c17",
+        "2_Normalize/config.json": "46465f75bf7d0b90617a5f2cf64e9489d7da46d492a33a19340821899f004881"
+      }
+    },
+    "reranker": {
+      "repo_id": "Tentomushi/plainsight-reranker-v1",
+      "revision": "d1d8c6c004729ae189f50dc7b540fd15d7e17e11",
+      "local_dir": "models/reranker/rr-v1/epoch-1",
+      "files": {
+        "config.json": "f8921fc136966127e56b76518da385bade346820a18178a3637b6bb891341739",
+        "model.safetensors": "752fc070aa835fa98f8f1cbec67b3c8446a5e5cc515786649ae0381c19aaab8a",
+        "tokenizer.json": "2e8e68d7c8d162495c438d4af6f621838f3de7d182376a51a952b2af1813e9e8",
+        "tokenizer_config.json": "13d6f251e75c2dee803766afb09b03e9a1e5584a45499b042b59de1c82182256"
+      }
+    }
+  }
+}
