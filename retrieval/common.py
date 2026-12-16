@@ -21,7 +21,12 @@ _fp_cache = {}
 
 
 def fingerprint(path=PASSAGES):
-    """Return (line count, sha256 hex of the raw bytes). Cached per file state."""
+    """Return (line count, sha256 hex of the raw bytes). Cached per file state.
+
+    The cache key is (path, mtime_ns, size), so a same-size rewrite inside one mtime
+    tick in the same process returns the old hash. passages.jsonl is never rewritten
+    while a process that has hashed it is running, so this only matters in tests.
+    """
     path = Path(path)
     st = path.stat()
     key = (str(path.resolve()), st.st_mtime_ns, st.st_size)

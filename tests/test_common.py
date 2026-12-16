@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -41,7 +42,11 @@ def test_same_length_different_content_rejected(tmp_path):
     _write(p, range(5))
     mp = tmp_path / "m.json"
     _manifest(mp, p)
+    st = p.stat()
     _write(p, [9, 1, 2, 3, 4])
+    # Same size, and on a fast runner the same mtime tick: move mtime on, as a real
+    # rewrite would, so fingerprint's (mtime, size) cache sees a new file state.
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
     with pytest.raises(IndexMismatch):
         check_manifest(mp, p)
 
