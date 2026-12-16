@@ -342,6 +342,12 @@ Written by `eval/ablation.py` (T21, D067); refuses to overwrite. `.md` holds the
 ### results/analysis-v1.json, .md and results/charts/
 Written by `eval/t22_analysis.py` (T22, D068); refuses to overwrite. IDs and numbers only. Top-level keys: `experiment`, `date`, `n_questions`, `excluded`, `n_boot`, `n_perm`, `seed`, `alpha`, `wandb_run`, `refusal_cluster` (`n`, `qids`), `buckets` (`low`/`mid`/`high`: `range`, `n`, `style`, `tag`, `mean_grade2`, `systems`, `comparisons`), `gap_tests` (`headline`, `embedder`: `pair`, `gain_low`, `gain_high`, `low_minus_high`, `spearman_gain_vs_overlap`, `test`), `spearman_overlap_vs_grade2`, `held_out` (`n_both`, `n_test_gold`, `systems.{s}.recall@{k}` with `test_gold`, `train_gold`, `test_minus_train`, `test_gold_all`; `pairs`), `exposure` (`exposed`, `not_exposed`), `per_question` (`qid`, `overlap`, `n_grade2`, `bucket`, `exposed`). Charts: `ndcg_by_system`, `vocab_gap`, `heldout_recall20`, each `.png` and `.svg`.
 
+### results/failure-v1.json, .md (T30)
+Written by `eval/failure_analysis.py` (D077); refuses to overwrite. IDs and numbers only. A rate is `{k, n, rate, ci95}` (Wilson), a mean `{n, mean, ci95}` (bootstrap); `ci95` is `null` below n = 5. Keys: `experiment`, `date`, `decision`, `n_questions`, `excluded`, `n_boot`, `seed`, `wandb_run`, `rates` (per group: `failure` per system, `regression`), `stage` (`failures`, `regressions`, `failure_overlap`), `tokeniser` (`by_group`, `failure`), `multi_paper`, `gold_count` (`few`/`many`, each `all`/`low`/`mid`/`high`), `refusal_cluster`, `per_question` (`qid`, `n_grade2`, `gold_papers`, `fail_system_4`, `fail_system_6` (`null`, `first_stage` or `reranker`), `gain`, `regression`, `tokens`, `lost`, `split`, `refusal_cluster`).
+
+### data/eval/failure_cases/ and results/failure-cases-v1.json (T30)
+Written by `eval/failure_cases.py build`, refuses to overwrite. Gitignored: `cases.txt` holds question and passage text, `cases.tsv` (`qid  cause  note`) is filled by the human reviewer. Claude does not open either (D077). `tally` writes the tracked JSON: `system`, `n`, `coders`, `counts` per cause code and `cases` (`qid`, `cause`, `stage`, `style`, `tags`), never the notes.
+
 ### data/offtopic/questions_draft.txt and questions.jsonl (T26)
 `questions_draft.txt`: hand-written by the human reviewer (D072), `tier | question`, `#` comments. `questions.jsonl`: written once by `python -m app.validate_offtopic data\offtopic\questions_draft.txt --final`, frozen, LF endings (`-text`), 30 per tier.
 ```json
@@ -432,3 +438,4 @@ Written once by `python -m release.publish_models upload` (D075), tracked, refus
 | 2026-12-08 | `/ask`: status `no_passages` replaced by `not_covered` (also below the threshold), `abstain_threshold` added, no `go_deeper` when abstaining; added `app/abstain.json`, `data/offtopic/`, abstention score and results files (D072) |
 | 2026-12-10 | Added `GET /`, `/static/` and the HTML fragment endpoint `POST /ui/ask`; `/ask` JSON unchanged (D073) |
 | 2026-12-11 | `/health` gains `corpus`; added tracked `data/corpus/html_manifest.tsv` and `metadata.jsonl` (`build_papers` now reads metadata from it), `release/models.lock.json`, and the setup's `rebuild_state.json` and `rebuild_report.json` (D074, D075) |
+| 2026-12-12 | Added `results/failure-v1.json`, `.md`, `results/failure-cases-v1.json` and the gitignored `data/eval/failure_cases/` (D077) |

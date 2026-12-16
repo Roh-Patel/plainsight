@@ -1,0 +1,112 @@
+{
+ "experiment": "failure-cases-v1",
+ "date": "2026-12-16",
+ "decision": "D077",
+ "system": "hybrid_ft_embed_rerank_ft",
+ "n": 11,
+ "coders": 1,
+ "counts": {
+  "number": 0,
+  "acronym": 0,
+  "multi_paper": 1,
+  "vocabulary": 3,
+  "narrow_gold": 3,
+  "near_miss": 4,
+  "other": 0
+ },
+ "cases": [
+  {
+   "qid": "eval-0023",
+   "cause": "vocabulary",
+   "stage": "reranker",
+   "style": "half_remembered_term",
+   "tags": [
+    "multi_paper"
+   ]
+  },
+  {
+   "qid": "eval-0025",
+   "cause": "near_miss",
+   "stage": "reranker",
+   "style": "confused_undergrad",
+   "tags": [
+    "numeric"
+   ]
+  },
+  {
+   "qid": "eval-0045",
+   "cause": "vocabulary",
+   "stage": "reranker",
+   "style": "half_remembered_term",
+   "tags": [
+    "multi_paper"
+   ]
+  },
+  {
+   "qid": "eval-0055",
+   "cause": "narrow_gold",
+   "stage": "first_stage",
+   "style": "layperson",
+   "tags": []
+  },
+  {
+   "qid": "eval-0056",
+   "cause": "multi_paper",
+   "stage": "first_stage",
+   "style": "confused_undergrad",
+   "tags": [
+    "acronym"
+   ]
+  },
+  {
+   "qid": "eval-0071",
+   "cause": "near_miss",
+   "stage": "reranker",
+   "style": "layperson",
+   "tags": []
+  },
+  {
+   "qid": "eval-0075",
+   "cause": "vocabulary",
+   "stage": "first_stage",
+   "style": "layperson",
+   "tags": []
+  },
+  {
+   "qid": "eval-0078",
+   "cause": "near_miss",
+   "stage": "reranker",
+   "style": "confused_undergrad",
+   "tags": [
+    "multi_paper"
+   ]
+  },
+  {
+   "qid": "eval-0107",
+   "cause": "narrow_gold",
+   "stage": "reranker",
+   "style": "confused_undergrad",
+   "tags": [
+    "numeric"
+   ]
+  },
+  {
+   "qid": "eval-0120",
+   "cause": "near_miss",
+   "stage": "reranker",
+   "style": "confused_undergrad",
+   "tags": [
+    "multi_paper"
+   ]
+  },
+  {
+   "qid": "eval-0131",
+   "cause": "narrow_gold",
+   "stage": "reranker",
+   "style": "confused_undergrad",
+   "tags": [
+    "numeric"
+   ]
+  }
+ ]
+}

@@ -11,6 +11,7 @@ data/processed/*
 data/synthetic/raw/
 data/synthetic_val/raw/
 data/eval/raw/
+data/eval/failure_cases/
 data/eval/review/*
 !data/eval/review/review.tsv
 !data/eval/review/review_key.json
