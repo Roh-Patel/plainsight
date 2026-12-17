@@ -39,6 +39,7 @@ with torch.inference_mode():
 - **Data:** the same 69,317 synthetic learner-style questions over 30,815 training-split passages as the embedder (Claude Haiku 5.5, three learner voices). Each training group is the source passage plus up to 7 negatives drawn each epoch from that question's hard negatives (hybrid ranks 10 to 50, training papers only, base-reranker logit at most -6). 7% of questions have no negative and contribute no gradient.
 - **Loss:** softmax cross-entropy over each group, positive first. AdamW, learning rate 2e-5, weight decay 0.01, 5% warmup then linear decay, 8 groups per step, fp16 autocast, 3 epochs.
 - **Selection:** the epoch with the highest nDCG@10 on a dev set of synthetic questions over validation-split papers was epoch 1 (of 3). The evaluation questions were never used for selection or tuning.
+- **Published data:** the training questions, hard negatives and the evaluation benchmark are in [plainsight-queries](DATASET_REPO_URL) (question text and passage IDs, no passage text).
 
 ## Evaluation
 
@@ -58,4 +59,4 @@ Adding this reranker gains +0.072 (CI +0.040 to +0.105). The full fine-tuned pip
 - Training questions are synthetic and come from one generator; the dev set shares that generator and overstates fit.
 - The benchmark has a single question author and 111 scored questions.
 - The logit saturates near 10.9, so questions about astronomy outside planetary science often score like in-scope ones (the abstention threshold catches 4 of 30 such questions).
-- Passage text and the evaluation questions are not distributed with this model.
+- Passage text is not distributed. Passage IDs resolve by rebuilding the corpus from arXiv with the Plainsight repository.

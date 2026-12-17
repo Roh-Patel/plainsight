@@ -1,0 +1,12 @@
+{
+  "decision": "D078",
+  "repo_id": "Tentomushi/plainsight-queries",
+  "revision": "8ad7d31bdb3c975dc68594d8c2e5a93f6f2550c6",
+  "files": {
+    "queries/train.jsonl": "00cd79f28f1921762aef750fa8f5e344429d77253ab3e907b3f191c5b9515070",
+    "queries/validation.jsonl": "16d12e614a580f98c3274786aad935bbc256d4ac92f88bb4eacb98b414867bbc",
+    "hard_negatives/train.jsonl": "51e3951373e2125eca3e701ad9d2cf39f858248d8a30fa1a5a25a51e41a9d062",
+    "benchmark/questions.jsonl": "c96e4deac3978bff7042bf2617e574d58d47fef6662659013397b8a14e8b737d",
+    "benchmark/qrels.jsonl": "fd072f3f6a23b1d3df1aed3b7a408a9776c59ea07439d2ac3bfbf919707782f8"
+  }
+}

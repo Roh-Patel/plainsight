@@ -411,6 +411,17 @@ Written once by `python -m release.publish_models upload` (D075), tracked, refus
 {"decision": "D075", "models": {"embedder": {"repo_id": "Tentomushi/plainsight-embedder-v1", "revision": "<commit>", "local_dir": "models/embedder/emb-v1/checkpoint-810", "files": {"config.json": "<sha256>"}}, "reranker": {"...": "..."}}}
 ```
 
+### data/release/dataset/ and release/dataset.lock.json (T31)
+`python -m release.publish_dataset build` writes the gitignored `data/release/dataset/` (refuses to overwrite) and `data/release/build_report.json` (counts). Files, as uploaded to `Tentomushi/plainsight-queries` (D078), never with passage text:
+- `queries/train.jsonl`, `queries/validation.jsonl`: `qid`, `source_passage_id`, `voice`, `query` (null if withheld), `kept`, `drop_reason`, `withheld` (shares 10+ consecutive lowercase `\w+` words with the source passage).
+- `hard_negatives/train.jsonl`: `qid`, `pos_ce_score`, `negatives` (`passage_id`, `baseline_rank`, `ce_score`), as `synthetic/hard_negatives.jsonl`.
+- `benchmark/questions.jsonl`: `eval/questions.jsonl` fields plus `kept` (at least one grade-2 passage, D066). `benchmark/qrels.jsonl`: `qid`, `passage_id`, `grade`.
+
+`release/dataset.lock.json` is written once by `upload` (tracked, refuses to overwrite) and read by `verify`:
+```json
+{"decision": "D078", "repo_id": "Tentomushi/plainsight-queries", "revision": "<commit>", "files": {"queries/train.jsonl": "<sha256>"}}
+```
+
 ## Audit logs (not contracts)
 
 - `processed/parse_log.jsonl`: one row per attempted paper (3,009), status `parsed`, `dropped` or `error`, with garble ratio, coverage and kept and dropped titles. A paper with garble above 0.01 is dropped on future runs.
@@ -439,3 +450,4 @@ Written once by `python -m release.publish_models upload` (D075), tracked, refus
 | 2026-12-10 | Added `GET /`, `/static/` and the HTML fragment endpoint `POST /ui/ask`; `/ask` JSON unchanged (D073) |
 | 2026-12-11 | `/health` gains `corpus`; added tracked `data/corpus/html_manifest.tsv` and `metadata.jsonl` (`build_papers` now reads metadata from it), `release/models.lock.json`, and the setup's `rebuild_state.json` and `rebuild_report.json` (D074, D075) |
 | 2026-12-12 | Added `results/failure-v1.json`, `.md`, `results/failure-cases-v1.json` and the gitignored `data/eval/failure_cases/` (D077) |
+| 2026-12-17 | Added the release dataset files and `release/dataset.lock.json` (D078) |

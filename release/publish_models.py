@@ -47,7 +47,8 @@ def card_text(key, repo_ids):
     for k, rid in repo_ids.items():
         t = t.replace(f"{k.upper()}_REPO_ID", rid).replace(f"{k.upper()}_REPO_URL",
                                                            f"https://huggingface.co/{rid}")
-    return t
+    user = next(iter(repo_ids.values())).split("/")[0]   # the query dataset (D078)
+    return t.replace("DATASET_REPO_URL", f"https://huggingface.co/datasets/{user}/plainsight-queries")
 
 
 def card_quotes(texts):

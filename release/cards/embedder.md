@@ -36,6 +36,7 @@ print(q @ p.T)
 - **Data:** 69,317 synthetic learner-style questions over 30,815 passages from 2,106 training-split papers (paper-level 70/10/20 split, seed 0). Claude Haiku 5.5 wrote three questions per passage, one per learner voice; form, duplicate and eval-overlap filters were applied. One hard negative per query where available (hybrid BM25 + base-dense ranks 10 to 50, training papers only, filtered with the base reranker).
 - **Loss:** cached multiple-negatives ranking loss (scale 50), batch 256, learning rate 2e-5 with linear decay, 3 epochs (810 steps), fp16, seed 42, max sequence length 512.
 - **Selection:** the checkpoint with the highest nDCG@10 on a dev set of synthetic questions over validation-split papers. The evaluation questions were never used for selection or tuning.
+- **Published data:** the training questions, hard negatives and the evaluation benchmark are in [plainsight-queries](DATASET_REPO_URL) (question text and passage IDs, no passage text).
 
 ## Evaluation
 
@@ -55,4 +56,4 @@ On its own this model shows no measurable gain over the base model (+0.008, CI -
 - Training questions are synthetic and come from one generator. On synthetic dev questions the gain is much larger than on real learner questions.
 - The benchmark has a single question author and 111 scored questions, so confidence intervals are wide.
 - Built for English exoplanet and planetary-science text; behaviour on other domains was not measured.
-- Passage text and the evaluation questions are not distributed with this model.
+- Passage text is not distributed. Passage IDs resolve by rebuilding the corpus from arXiv with the Plainsight repository.
